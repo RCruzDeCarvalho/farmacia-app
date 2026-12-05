@@ -136,6 +136,11 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .ovl{position:fixed;inset:0;z-index:30;background:rgba(4,8,7,.94);display:flex;align-items:center;justify-content:center}
 .ovl img{max-width:100%;max-height:calc(100% - 100px);object-fit:contain;background:#fff;border-radius:6px}
 .ovl .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;background:rgba(255,255,255,.14);color:#fff;border:none}
+.ovl#lb{touch-action:pan-y;user-select:none}
+.lbc{position:absolute;top:calc(18px + env(safe-area-inset-top));left:16px;color:#e3ebe7;font-size:15px;font-variant-numeric:tabular-nums}
+.lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;min-height:0;padding:0;font-size:32px;line-height:1;background:rgba(255,255,255,.14);color:#fff;border:none}
+.lbn:active{transform:translateY(-50%) scale(.97)}.lbn.p{left:8px}.lbn.n{right:8px}
+@media (prefers-reduced-motion:no-preference){#lbImg.entra{animation:lbin .18s cubic-bezier(.2,0,0,1)}@keyframes lbin{from{opacity:.3}}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -204,7 +209,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 </div>
 
 <div id="sheetHost"></div>
-<div class="ovl" id="lb" hidden><button class="x" id="lbX">Fechar</button><img id="lbImg" alt=""></div>
+<div class="ovl" id="lb" hidden><span class="lbc" id="lbC"></span><button class="x" id="lbX">Fechar</button><button class="lbn p" id="lbP" aria-label="Fotografia anterior">‹</button><img id="lbImg" alt="" draggable="false"><button class="lbn n" id="lbN" aria-label="Fotografia seguinte">›</button></div>
 <div class="ovl" id="crop" hidden><div class="cbox" role="dialog" aria-label="Recortar fotografia">
   <div class="ctop"><b>Recortar</b><span>Arrasta o quadro ou os cantos. Fica só o que está dentro.</span></div>
   <div class="cstage"><div class="cwrap" id="cWrap"><img id="cImg" alt=""><div class="cr" id="cR"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
@@ -520,10 +525,30 @@ function carregarMinis(){
   });
 }
 function pintarMinis(){$$("[data-mini]").forEach(function(b){var s=S.fotos[b.dataset.mini];if(s&&!b.querySelector("img"))b.innerHTML='<img alt="" src="'+s+'">'})}
-function verFoto(id){var lb=$("#lb"),im=$("#lbImg");lb.hidden=false;im.removeAttribute("src");
-  if(S.fotos[id]){im.src=S.fotos[id];return}
-  leCache(id).then(function(u){if(u){S.fotos[id]=u;im.src=u;return}prog("A abrir…");return call("verFotos",S.pin,[id]).then(function(o){prog("");if(o[id]){S.fotos[id]=o[id];guardaCache(id,o[id]);im.src=o[id]}})}).catch(erro)}
-$("#lbX").onclick=function(){$("#lb").hidden=true};$("#lb").addEventListener("click",function(e){if(e.target.id==="lb")$("#lb").hidden=true});
+var LB={lista:[],i:0};
+function verFoto(id){
+  var m=S.d.meds.filter(function(x){return String(x.photo||"").indexOf(id)>=0})[0];
+  LB.lista=m?String(m.photo).split(",").filter(Boolean).map(function(p){return p.split(":")[0]}):[id];
+  LB.i=Math.max(0,LB.lista.indexOf(id));$("#lb").hidden=false;mostraLB();
+}
+function fotoGrande(id){if(S.fotos[id])return Promise.resolve(S.fotos[id]);
+  return leCache(id).then(function(u){if(u){S.fotos[id]=u;return u}return call("verFotos",S.pin,[id]).then(function(o){if(o[id]){S.fotos[id]=o[id];guardaCache(id,o[id])}return o[id]||null})})}
+function mostraLB(){
+  var n=LB.lista.length,id=LB.lista[LB.i],im=$("#lbImg");
+  $("#lbC").textContent=n>1?(LB.i+1)+" / "+n:"";$("#lbP").hidden=$("#lbN").hidden=n<2;
+  im.classList.remove("entra");
+  if(S.fotos[id]){im.src=S.fotos[id];void im.offsetWidth;im.classList.add("entra")}
+  else{im.removeAttribute("src");prog("A abrir…");fotoGrande(id).then(function(u){prog("");if(u&&LB.lista[LB.i]===id){im.src=u;im.classList.add("entra")}}).catch(erro)}
+  [LB.i+1,LB.i-1].forEach(function(k){var v=LB.lista[(k+n)%n];if(v&&v!==id)fotoGrande(v).catch(function(){})});
+}
+function passaLB(d){var n=LB.lista.length;if(n<2)return;LB.i=(LB.i+d+n)%n;mostraLB()}
+$("#lbP").onclick=function(e){e.stopPropagation();passaLB(-1)};
+$("#lbN").onclick=function(e){e.stopPropagation();passaLB(1)};
+var lbX0=null,lbY0=0;
+$("#lb").addEventListener("pointerdown",function(e){lbX0=e.clientX;lbY0=e.clientY});
+$("#lb").addEventListener("pointerup",function(e){if(lbX0==null)return;var dx=e.clientX-lbX0,dy=e.clientY-lbY0;lbX0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();passaLB(dx<0?1:-1);LB.passou=Date.now()}});
+document.addEventListener("keydown",function(e){if($("#lb").hidden)return;if(e.key==="ArrowRight")passaLB(1);if(e.key==="ArrowLeft")passaLB(-1)});
+$("#lbX").onclick=function(){$("#lb").hidden=true};$("#lb").addEventListener("click",function(e){if(e.target.id==="lb"&&!(LB.passou&&Date.now()-LB.passou<400))$("#lb").hidden=true});
 
 /* ---------- compras ---------- */
 function paraCompras(m){
