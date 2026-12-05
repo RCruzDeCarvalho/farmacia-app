@@ -8,6 +8,7 @@
 
 const NOME_APP = 'Farmácia de Casa';
 const COR = '#2f6f5e';
+const PASTA_APPS_ID = '1wdgMJjSIzWr6DU_dIVQS-k2Qc2QPKIGE'; // O meu disco › Apps. A pasta da farmácia fica lá dentro.
 
 const MED_COLS = [
   ['id', 'ID'], ['name', 'Nome'], ['active', 'Substância activa'], ['dose', 'Dosagem'], ['form', 'Forma'],
@@ -45,6 +46,8 @@ const CATEGORIAS_INICIAIS = ['Dor e febre', 'Constipação, tosse e alergias', '
 function configurar() {
   const ss = folha_();
   pastaFilha_('Fotografias'); pastaFilha_('Folhetos');
+  // O próprio projecto do Apps Script também vai para Apps › Farmácia de Casa
+  try { DriveApp.getFileById(ScriptApp.getScriptId()).moveTo(pastaBase_()); } catch (e) { Logger.log('Não consegui mover o script: ' + e.message); }
   Logger.log('Pronto. Folha: ' + ss.getUrl());
   Logger.log('Abre agora a app e escolhe o código da casa.');
 }
@@ -54,8 +57,10 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function pastaBase_() {
   const p = props_(), id = p.getProperty('pastaBase');
   if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { } }
-  const it = DriveApp.getRootFolder().getFoldersByName(NOME_APP);
-  const f = it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(NOME_APP);
+  let pai;
+  try { pai = DriveApp.getFolderById(PASTA_APPS_ID); } catch (e) { pai = DriveApp.getRootFolder(); }
+  const it = pai.getFoldersByName(NOME_APP);
+  const f = it.hasNext() ? it.next() : pai.createFolder(NOME_APP);
   p.setProperty('pastaBase', f.getId());
   return f;
 }
