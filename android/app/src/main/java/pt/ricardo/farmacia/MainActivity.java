@@ -203,6 +203,30 @@ public class MainActivity extends Activity {
             return BuildConfig.VERSION_NAME;
         }
 
+        /** Abre um PDF (ou imagem) da app na aplicação que o telemóvel tiver para isso. */
+        @JavascriptInterface
+        public boolean abrirFicheiro(String dataUrl, String nome) {
+            try {
+                int i = dataUrl.indexOf("base64,");
+                String tipo = dataUrl.startsWith("data:") && i > 5 ? dataUrl.substring(5, i - 1) : "application/pdf";
+                byte[] bytes = android.util.Base64.decode(i >= 0 ? dataUrl.substring(i + 7) : dataUrl, android.util.Base64.DEFAULT);
+                File pasta = new File(getCacheDir(), "partilha");
+                pasta.mkdirs();
+                String n = (nome == null || nome.trim().isEmpty() ? "documento.pdf" : nome.trim()).replaceAll("[^A-Za-z0-9._ -]", "_");
+                File f = new File(pasta, n);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(bytes); }
+                Uri u = Uri.parse("content://" + getPackageName() + ".ficheiros/partilha/" + Uri.encode(f.getName()));
+                Intent v = new Intent(Intent.ACTION_VIEW).setDataAndType(u, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> {
+                    try { startActivity(Intent.createChooser(v, "Abrir com")); }
+                    catch (Exception e) { Toast.makeText(MainActivity.this, "Não há nenhuma app para abrir PDF.", Toast.LENGTH_SHORT).show(); }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public boolean partilharTexto(String texto) {
             try {

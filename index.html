@@ -38,17 +38,27 @@
     const a = document.getElementById('inst'); a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 8000);
   }
 
-  // Partilhar a lista de compras. A app corre dentro de molduras do Google que não deixam abrir
-  // o menu de partilha, por isso pede a esta página que o faça.
+  // Partilhar a lista de compras e abrir PDFs. A app corre dentro de molduras do Google que não deixam
+  // abrir o menu de partilha nem outras janelas, por isso pede a esta página que o faça.
   addEventListener('message', async e => {
     const d = e.data || {};
-    if (d.type !== 'fc-share') return;
+    if (d.type !== 'fc-share' && d.type !== 'fc-open') return;
     let host = ''; try { host = new URL(e.origin).hostname; } catch (_) {}
     if (!/\.googleusercontent\.com$/.test(host)) return;
-    const reply = extra => { try { e.source.postMessage(Object.assign({ type: 'fc-share-r', id: d.id }, extra), e.origin); } catch (_) {} };
+    const reply = extra => { try { e.source.postMessage(Object.assign({ type: d.type + '-r', id: d.id }, extra), e.origin); } catch (_) {} };
     reply({ ack: true });
+    const A = window.FarmaciaAndroid;
     try {
-      if (window.FarmaciaAndroid) return reply({ ok: !!window.FarmaciaAndroid.partilharTexto(String(d.text || '')), done: true });
+      if (d.type === 'fc-open') {
+        if (A && A.abrirFicheiro) return reply({ ok: !!A.abrirFicheiro(String(d.url || ''), String(d.name || 'documento.pdf')), done: true });
+        const blob = await (await fetch(d.url)).blob();
+        const u = URL.createObjectURL(blob);
+        const w = window.open(u, '_blank');
+        if (!w) { const a = document.createElement('a'); a.href = u; a.download = d.name || 'documento.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
+        setTimeout(() => URL.revokeObjectURL(u), 60000);
+        return reply({ ok: true, done: true });
+      }
+      if (A) return reply({ ok: !!A.partilharTexto(String(d.text || '')), done: true });
       if (navigator.share) { await navigator.share({ text: String(d.text || ''), title: 'Lista de compras' }); return reply({ ok: true, done: true }); }
       reply({ ok: false, done: true });
     } catch (err) { reply({ ok: err && err.name === 'AbortError', done: true }); }

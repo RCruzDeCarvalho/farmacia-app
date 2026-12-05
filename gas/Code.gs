@@ -25,12 +25,24 @@ const COMPRA_COLS = [
   ['med', 'Medicamento'], ['by', 'Pedido por'], ['at', 'Pedido em'], ['done', 'Comprado em']
 ];
 
+const DOC_COLS = [
+  ['id', 'ID'], ['who', 'Pessoa'], ['type', 'Tipo'], ['title', 'Título'], ['date', 'Data'], ['until', 'Válida até'],
+  ['notes', 'Notas'], ['files', 'Ficheiros'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
+];
+const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes'];
+const CONS_COLS = [
+  ['id', 'ID'], ['who', 'Pessoa'], ['date', 'Data'], ['time', 'Hora'], ['what', 'Especialidade ou médico'], ['place', 'Local'],
+  ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
+];
+const CONS_EDITAVEIS = ['who', 'date', 'time', 'what', 'place', 'notes', 'status'];
+
 const DEF_INICIAIS = {
   pessoas: 'Ricardo, Leonor, Maria Inês, Santiago, Maria Clara, Maria Carmen, Xavier',
   categorias: 'Dor e febre, Constipação, tosse e alergias, Estômago e intestinos, Pele, feridas e primeiros socorros, ' +
     'Olhos, ouvidos e boca, Vitaminas e suplementos, Medicação habitual, Material (termómetro, seringas…), Outros',
   locais: 'Armário da farmácia, Frigorífico, Mala de viagem, Carro',
   formas: 'Comprimidos, Cápsulas, Xarope, Gotas, Saquetas, Pomada ou creme, Spray, Supositórios, Ampolas, Material, Outra',
+  tiposDoc: 'Receita, Exame, Análises, Relatório, Declaração, Outro',
   unidades: 'caixas, comprimidos, cápsulas, saquetas, frascos, embalagens, ampolas, tubos, unidades',
   diasAviso: '60',
   emails: ''
@@ -106,6 +118,8 @@ function folha_() {
   }
   if (!ss.getSheetByName('Compras')) cabecalho_(ss.insertSheet('Compras'), COMPRA_COLS.map(c => c[1]));
   if (!ss.getSheetByName('Historico')) cabecalho_(ss.insertSheet('Historico'), ['Data', 'ID', 'Alteração', 'Quem']);
+  if (!ss.getSheetByName('Documentos')) cabecalho_(ss.insertSheet('Documentos'), DOC_COLS.map(c => c[1]));
+  if (!ss.getSheetByName('Consultas')) cabecalho_(ss.insertSheet('Consultas'), CONS_COLS.map(c => c[1]));
   if (!ss.getSheetByName('Definicoes')) {
     const sh = ss.insertSheet('Definicoes');
     cabecalho_(sh, ['Chave', 'Valor']);
@@ -198,6 +212,7 @@ function lerDefinicoes_(ss) {
     locais: lista(d.locais, /\s*,\s*/),
     formas: lista(d.formas, /\s*,\s*/),
     unidades: lista(d.unidades, /\s*,\s*/),
+    tiposDoc: lista(d.tiposDoc, /\s*,\s*/),
     diasAviso: num_(d.diasAviso) || 60,
     emails: d.emails || '',
     emailSemanal: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'avisoSemanal')
@@ -214,7 +229,9 @@ function lerTudo_() {
   const h = ss.getSheetByName('Historico');
   const hv = h.getLastRow() > 1 ? h.getRange(Math.max(2, h.getLastRow() - 299), 1, Math.min(300, h.getLastRow() - 1), 4).getValues() : [];
   const hist = hv.reverse().map(x => ({ at: x[0] instanceof Date ? x[0].getTime() : Date.parse(x[0]) || 0, id: String(x[1]), txt: String(x[2]), by: String(x[3]) }));
-  return { meds, compras, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pasta: pastaBase_().getUrl() };
+  const docs = ler_(ss.getSheetByName('Documentos'), DOC_COLS);
+  const consultas = ler_(ss.getSheetByName('Consultas'), CONS_COLS);
+  return { meds, compras, docs, consultas, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pasta: pastaBase_().getUrl() };
 }
 
 function getData(pin) {
@@ -457,16 +474,26 @@ function substituirFoto(pin, id, antigo, grande, mini, quem) {
   return { id, photo: lista.join(','), novo };
 }
 
-/** Devolve as imagens pedidas (só da pasta das fotografias) em data URL. */
+/** Ficheiro privado da app: na pasta das fotografias, na pasta Saúde ou numa subpasta de Saúde. */
+function ficheiroPrivado_(fid) {
+  const fotos = pastaFilha_('Fotografias').getId(), saude = pastaFilha_('Saúde').getId();
+  const f = DriveApp.getFileById(fid), ps = f.getParents();
+  while (ps.hasNext()) {
+    const p = ps.next(), id = p.getId();
+    if (id === fotos || id === saude) return f;
+    const avos = p.getParents(); while (avos.hasNext()) if (avos.next().getId() === saude) return f;
+  }
+  return null;
+}
+
+/** Devolve os ficheiros pedidos (imagens ou PDF, só os da app) em data URL. */
 function verFotos(pin, ids) {
   verificar_(pin);
-  const pasta = pastaFilha_('Fotografias').getId();
   const out = {};
   (ids || []).slice(0, 40).forEach(fid => {
     try {
-      const f = DriveApp.getFileById(fid);
-      let ok = false; const ps = f.getParents(); while (ps.hasNext()) if (ps.next().getId() === pasta) ok = true;
-      if (ok) out[fid] = 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+      const f = ficheiroPrivado_(fid);
+      if (f) out[fid] = 'data:' + f.getMimeType() + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
     } catch (e) { }
   });
   return out;
@@ -488,6 +515,152 @@ function carregarFolheto(pin, id, dataUrl, nomeOriginal, quem) {
   return guardarMedicamento(pin, id, { leaflet: f.getUrl() }, 'Folheto carregado' + (nomeOriginal ? ': ' + nomeOriginal : ''), quem);
 }
 
+/* ================= SAÚDE: DOCUMENTOS E CONSULTAS ================= */
+// Ficheiros em Apps › Farmácia de Casa › Saúde › <pessoa>, sem partilha.
+// Na coluna Ficheiros: "i:idGrande:idMiniatura" para imagens e "p:id" para PDF, separados por vírgulas.
+
+function pastaSaude_(pessoa) {
+  const base = pastaFilha_('Saúde');
+  const nome = String(pessoa || 'Sem pessoa').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Sem pessoa';
+  const it = base.getFoldersByName(nome);
+  return it.hasNext() ? it.next() : base.createFolder(nome);
+}
+
+function entradas_(v) { return String(v || '').split(',').map(x => x.trim()).filter(x => /^(i:[\w-]{20,}:[\w-]{20,}|p:[\w-]{20,})$/.test(x)); }
+
+function lixoEntrada_(e) {
+  String(e).split(':').slice(1).forEach(fid => { try { const f = ficheiroPrivado_(fid); if (f) f.setTrashed(true); } catch (x) { } });
+}
+
+function novoDocumento(pin, doc, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let id;
+  try {
+    const sh = folha_().getSheetByName('Documentos');
+    id = proximoId_(sh, 'DOC');
+    const o = { id, updatedAt: agora_(), updatedBy: quem || '' };
+    DOC_EDITAVEIS.forEach(k => { if (doc && doc[k] !== undefined) o[k] = doc[k]; });
+    linhaNova_(sh, DOC_COLS, o);
+    registar_(id, 'Novo documento: ' + (o.type || '') + ' ' + (o.title || '') + ' (' + (o.who || '') + ')', quem);
+  } finally { lock.releaseLock(); }
+  return { id, data: lerTudo_() };
+}
+
+function guardarDocumento(pin, id, patch, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Documentos'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    Object.keys(patch || {}).forEach(k => { if (DOC_EDITAVEIS.indexOf(k) >= 0) escrever_(sh, DOC_COLS, row, k, patch[k]); });
+    escrever_(sh, DOC_COLS, row, 'updatedAt', agora_()); escrever_(sh, DOC_COLS, row, 'updatedBy', quem || '');
+    registar_(id, 'Documento alterado', quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+
+function apagarDocumento(pin, id, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Documentos'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    const o = ler_(sh, DOC_COLS).find(d => d.id === id) || {};
+    entradas_(o.files).forEach(lixoEntrada_);
+    sh.deleteRow(row);
+    registar_(id, 'Documento apagado: ' + (o.type || '') + ' ' + (o.title || ''), quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+
+/** f = {grande, mini} para imagens ou {pdf, nome} para PDF. */
+function juntarFicheiroDoc(pin, id, f, quem) {
+  verificar_(pin);
+  const sh = folha_().getSheetByName('Documentos');
+  const o = ler_(sh, DOC_COLS).find(d => d.id === id);
+  if (!o) throw new Error('Não encontrei ' + id);
+  const pasta = pastaSaude_(o.who);
+  const base = (id + ' ' + (o.type || '') + ' ' + (o.title || '') + ' ' + Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH.mm.ss')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let entrada;
+  if (f && f.pdf) {
+    const p = pasta.createFile(blob_(f.pdf, base + '.pdf'));
+    entrada = 'p:' + p.getId();
+  } else {
+    const g = pasta.createFile(blob_(f.grande, base + '.jpg'));
+    const m = pasta.createFile(blob_(f.mini, base + ' (miniatura).jpg'));
+    entrada = 'i:' + g.getId() + ':' + m.getId();
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let lista;
+  try {
+    const row = linhaDe_(sh, id);
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    const col = head.indexOf('Ficheiros') + 1;
+    lista = entradas_(sh.getRange(row, col).getValue()).concat(entrada);
+    escrever_(sh, DOC_COLS, row, 'files', lista.join(','));
+    registar_(id, (f && f.pdf ? 'PDF' : 'Imagem') + ' junta ao documento', quem);
+  } finally { lock.releaseLock(); }
+  return { id, files: lista.join(','), entrada };
+}
+
+function removerFicheiroDoc(pin, id, entrada, quem) {
+  verificar_(pin);
+  const sh = folha_().getSheetByName('Documentos');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let lista;
+  try {
+    const row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    lista = entradas_(sh.getRange(row, head.indexOf('Ficheiros') + 1).getValue()).filter(x => x !== entrada);
+    escrever_(sh, DOC_COLS, row, 'files', lista.join(','));
+    registar_(id, 'Ficheiro removido do documento', quem);
+  } finally { lock.releaseLock(); }
+  lixoEntrada_(entrada);
+  return { id, files: lista.join(',') };
+}
+
+function novaConsulta(pin, doc, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let id;
+  try {
+    const sh = folha_().getSheetByName('Consultas');
+    id = proximoId_(sh, 'CST');
+    const o = { id, status: 'Marcada', updatedAt: agora_(), updatedBy: quem || '' };
+    CONS_EDITAVEIS.forEach(k => { if (doc && doc[k] !== undefined && doc[k] !== '') o[k] = doc[k]; });
+    linhaNova_(sh, CONS_COLS, o);
+    registar_(id, 'Consulta marcada: ' + (o.what || '') + ' (' + (o.who || '') + ', ' + (o.date || '') + ')', quem);
+  } finally { lock.releaseLock(); }
+  return { id, data: lerTudo_() };
+}
+
+function guardarConsulta(pin, id, patch, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Consultas'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    Object.keys(patch || {}).forEach(k => { if (CONS_EDITAVEIS.indexOf(k) >= 0) escrever_(sh, CONS_COLS, row, k, patch[k]); });
+    escrever_(sh, CONS_COLS, row, 'updatedAt', agora_()); escrever_(sh, CONS_COLS, row, 'updatedBy', quem || '');
+    registar_(id, 'Consulta alterada' + (patch && patch.status ? ': ' + patch.status : ''), quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+
+function apagarConsulta(pin, id, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Consultas'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    sh.deleteRow(row);
+    registar_(id, 'Consulta apagada', quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+
 /* ================= DEFINIÇÕES ================= */
 
 function guardarDefinicoes(pin, d, quem) {
@@ -500,6 +673,7 @@ function guardarDefinicoes(pin, d, quem) {
     locais: lim(d.locais).join(', '),
     formas: lim(d.formas).join(', '),
     unidades: lim(d.unidades).join(', '),
+    tiposDoc: lim(d.tiposDoc).join(', '),
     diasAviso: String(Math.max(1, Math.min(365, parseInt(d.diasAviso, 10) || 60))),
     emails: String(d.emails || '').split(/[\s,;]+/).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).join(', ')
   };
@@ -564,20 +738,28 @@ function resumoAvisos_() {
     else if (m.status !== 'Acabou' && v && v <= lim) aExpirar.push(nome(m) + ' (' + fmt(v) + ')');
     if (m.status === 'Acabou' || (m.min !== null && m.qty !== null && m.qty <= m.min)) emFalta.push(nome(m));
   });
-  return { expirados, aExpirar, emFalta, compras: d.compras.map(c => c.name + (c.qty ? ' (' + c.qty + ')' : '')), dias: d.defs.diasAviso, emails: d.defs.emails, folha: d.folha };
+  const fmt2 = s => { const x = fimDoMes_(s); return x ? fmt(x) : s; };
+  const consultas = d.consultas.filter(c => c.status === 'Marcada' && fimDoMes_(c.date) && fimDoMes_(c.date) >= hoje && fimDoMes_(c.date) <= new Date(hoje.getTime() + 8 * 86400000))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .map(c => fmt2(c.date) + (c.time ? ' ' + c.time : '') + ' — ' + (c.what || 'Consulta') + ' (' + (c.who || '') + ')' + (c.place ? ', ' + c.place : ''));
+  const receitas = d.docs.filter(x => x.until && fimDoMes_(x.until) && fimDoMes_(x.until) >= hoje && fimDoMes_(x.until) <= new Date(hoje.getTime() + 15 * 86400000))
+    .map(x => (x.title || x.type) + ' (' + (x.who || '') + ') até ' + fmt2(x.until));
+  return { consultas, receitas, expirados, aExpirar, emFalta, compras: d.compras.map(c => c.name + (c.qty ? ' (' + c.qty + ')' : '')), dias: d.defs.diasAviso, emails: d.defs.emails, folha: d.folha };
 }
 
 /** Corre às segundas de manhã (activador). Também pode ser chamada pela app para um teste. */
 function avisoSemanal(forcar) {
   const r = resumoAvisos_();
   const para = r.emails || Session.getEffectiveUser().getEmail();
-  const total = r.expirados.length + r.aExpirar.length + r.emFalta.length + r.compras.length;
+  const total = r.consultas.length + r.receitas.length + r.expirados.length + r.aExpirar.length + r.emFalta.length + r.compras.length;
   if (!total && forcar !== true) return { enviado: false, para };
   const sec = (t, a, cor) => a.length ? '<h3 style="margin:18px 0 6px;color:' + cor + '">' + t + ' (' + a.length + ')</h3><ul style="margin:0;padding-left:20px">' +
     a.map(x => '<li>' + String(x).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])) + '</li>').join('') + '</ul>' : '';
   const html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1d2a26">' +
     '<h2 style="color:' + COR + ';margin:0 0 6px">' + NOME_APP + '</h2>' +
     (total ? '' : '<p>Está tudo em dia. Nada fora de prazo, nada a acabar.</p>') +
+    sec('Consultas nos próximos dias', r.consultas, COR) +
+    sec('Documentos que caducam em breve', r.receitas, '#a15c00') +
     sec('Fora de prazo', r.expirados, '#b3261e') +
     sec('Expiram nos próximos ' + r.dias + ' dias', r.aExpirar, '#a15c00') +
     sec('Em falta ou a acabar', r.emFalta, COR) +

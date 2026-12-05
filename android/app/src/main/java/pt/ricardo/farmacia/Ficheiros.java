@@ -49,7 +49,10 @@ public class Ficheiros extends ContentProvider {
         }
     }
 
-    @Override public String getType(Uri uri) { return String.valueOf(uri.getLastPathSegment()).toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg"; }
+    @Override public String getType(Uri uri) {
+        String n = String.valueOf(uri.getLastPathSegment()).toLowerCase();
+        return n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".png") ? "image/png" : "image/jpeg";
+    }
     @Override public Uri insert(Uri uri, ContentValues v) { return null; }
     @Override public int delete(Uri uri, String s, String[] a) { return 0; }
     @Override public int update(Uri uri, ContentValues v, String s, String[] a) { return 0; }
