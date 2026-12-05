@@ -428,6 +428,33 @@ function removerFoto(pin, id, par, quem) {
   return { id, photo: lista.join(',') };
 }
 
+/** Recorte ou rotação: troca um par de fotografias por outro, no mesmo lugar da lista, e manda o antigo para o lixo. */
+function substituirFoto(pin, id, antigo, grande, mini, quem) {
+  verificar_(pin);
+  const sh = folha_().getSheetByName('Medicamentos');
+  if (linhaDe_(sh, id) < 0) throw new Error('Não encontrei ' + id);
+  const pasta = pastaFilha_('Fotografias');
+  const carimbo = Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH.mm.ss');
+  const g = pasta.createFile(blob_(grande, id + ' ' + carimbo + ' (recorte).jpg'));
+  const p = pasta.createFile(blob_(mini, id + ' ' + carimbo + ' (recorte, miniatura).jpg'));
+  const novo = g.getId() + ':' + p.getId();
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let lista;
+  try {
+    const row = linhaDe_(sh, id);
+    lista = pares_(lerCelula_(sh, row, 'photo'));
+    const i = lista.indexOf(antigo);
+    if (i >= 0) lista[i] = novo; else lista.unshift(novo);
+    escrever_(sh, MED_COLS, row, 'photo', lista.join(','));
+    registar_(id, 'Fotografia recortada', quem);
+  } finally { lock.releaseLock(); }
+  const pid = pasta.getId();
+  String(antigo).split(':').forEach(fid => {
+    try { const f = DriveApp.getFileById(fid), ps = f.getParents(); while (ps.hasNext()) if (ps.next().getId() === pid) { f.setTrashed(true); break; } } catch (e) { }
+  });
+  return { id, photo: lista.join(','), novo };
+}
+
 /** Devolve as imagens pedidas (só da pasta das fotografias) em data URL. */
 function verFotos(pin, ids) {
   verificar_(pin);

@@ -72,23 +72,29 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 
 /* listas */
 .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
-.row .main{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;background:none;border:none;padding:0;text-align:left;min-height:0;border-radius:0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:1px}
+.row>.th{grid-row:1/3}
+.row>.sub{grid-column:2/4;background:none;border:none;padding:0;margin:0;min-height:0;text-align:left;border-radius:0;cursor:pointer;color:var(--muted)}
+.row>.sub:active{transform:none}
+.row .main{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:none;border:none;padding:0;text-align:left;min-height:0;border-radius:0}
 .row .main:active{transform:none}
 .nm{font-weight:600;overflow-wrap:anywhere}
 .nm small{font-weight:400;color:var(--muted)}
-.sub{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+.sub{display:block;font-size:13.5px;color:var(--muted);line-height:1.5}
+.sub .pill{margin-right:2px}
+.sub .dot{margin:0 5px;opacity:.6}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--surface2);white-space:nowrap}
 .pill.bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
 .pill.warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}
-.th{width:52px;height:52px;flex:none;border-radius:8px;border:1.5px dashed var(--line);background:var(--surface2);padding:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.th{width:48px;height:48px;flex:none;border-radius:8px;border:1.5px dashed var(--line);background:var(--surface2);padding:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .th.has{border:1px solid var(--line);background:#fff}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .th svg{width:20px;height:20px}
 .qty{display:flex;align-items:center;gap:4px;flex:none}
-.qty button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;line-height:1}
+.qty button{width:36px;height:36px;min-height:0;padding:0;font-size:20px;line-height:1}
 .qty b{font-family:var(--mono);font-size:17px;min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}
 .qty .u{font-size:11px;color:var(--muted);display:block;text-align:center;font-weight:400;font-family:var(--f)}
 .row.out{opacity:.6}
@@ -96,7 +102,9 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .grp h3{font-size:14px;margin:0 0 6px;color:var(--muted);font-weight:600;display:flex;gap:8px;align-items:baseline}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar input[type=search]{flex:1 1 220px}
-.bar select{flex:1 1 150px;width:auto}
+.bar select{flex:1 1 0;width:auto;min-width:0;font-size:14px;padding:8px 6px}
+.scroller{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;width:100%}.scroller::-webkit-scrollbar{display:none}
+.scroller .chip{flex:none}
 .empty{padding:32px 16px;text-align:center;color:var(--muted)}
 .empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;border-radius:16px;padding:14px 18px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.18)}
@@ -137,6 +145,17 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .hist em{color:var(--muted);font-style:normal}
 .set{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ver{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+#crop{z-index:32;align-items:stretch}
+.cbox{background:var(--surface);color:var(--ink);width:min(720px,100%);margin:auto;max-height:100%;overflow:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.ctop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ctop span{color:var(--muted);font-size:13px}
+.cstage{display:flex;justify-content:center;background:#0b100e;border-radius:8px;padding:8px}
+.cwrap{position:relative;display:inline-block;line-height:0;touch-action:none;overflow:hidden}
+.cwrap img{max-width:100%;max-height:calc(100vh - 260px);display:block;user-select:none;-webkit-user-drag:none}
+.cr{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none}
+.cr i{position:absolute;width:28px;height:28px;background:var(--accent);border:2px solid #fff;border-radius:50%}
+.cr i[data-h=nw]{left:-14px;top:-14px}.cr i[data-h=ne]{right:-14px;top:-14px}.cr i[data-h=sw]{left:-14px;bottom:-14px}.cr i[data-h=se]{right:-14px;bottom:-14px}
+.cact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cact .sp{flex:1}
+.gal .g{display:flex;flex-direction:column;align-items:center;gap:4px}.gal .g .link{font-size:13px;padding:2px 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 
@@ -186,6 +205,11 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 
 <div id="sheetHost"></div>
 <div class="ovl" id="lb" hidden><button class="x" id="lbX">Fechar</button><img id="lbImg" alt=""></div>
+<div class="ovl" id="crop" hidden><div class="cbox" role="dialog" aria-label="Recortar fotografia">
+  <div class="ctop"><b>Recortar</b><span>Arrasta o quadro ou os cantos. Fica só o que está dentro.</span></div>
+  <div class="cstage"><div class="cwrap" id="cWrap"><img id="cImg" alt=""><div class="cr" id="cR"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div></div>
+  <div class="cact"><button id="cRot">Rodar ↻</button><button id="cAll">Imagem toda</button><span class="sp"></span><button id="cNo">Cancelar</button><button class="primary" id="cOk">Guardar</button></div>
+</div></div>
 <input type="file" id="fFoto" accept="image/*" multiple hidden>
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fPdf" accept="application/pdf" hidden>
@@ -267,15 +291,18 @@ function miniHtml(m,grande){
   var ids=p.split(":");var src=S.fotos[ids[1]];
   return '<button class="th has" data-verfoto="'+esc(ids[0])+'" data-mini="'+esc(ids[1])+'" aria-label="Ver fotografia">'+(src?'<img alt="" src="'+src+'">':"")+'</button>';
 }
+function quemTxt(m){var q=pessoasDe(m),P=S.d.defs.pessoas;if(!q.length)return "";if(P.length>1&&P.every(function(p){return q.indexOf(p)>=0}))return "Toda a família";return q.join(", ")}
 function rowHtml(m){
-  var out=m.status==="Acabou"||m.status==="Deitado fora";
-  var sub=[];pessoasDe(m).forEach(function(p){sub.push('<span class="pill ok">'+esc(p)+'</span>')});
-  var pv=pillVal(m);if(pv)sub.push(pv);
+  var out=m.status==="Acabou"||m.status==="Deitado fora",s=situ(m),t=fmtExp(m),sub=[];
+  var w=quemTxt(m);if(w)sub.push('<span>'+esc(w)+'</span>');
+  if(t)sub.push(s==="exp"?'<span class="pill bad">Fora de prazo '+esc(t)+'</span>':s==="quase"?'<span class="pill warn">Expira '+esc(t)+'</span>':'<span>Val. '+esc(t)+'</span>');
   if(emFalta(m))sub.push('<span class="pill warn">'+(m.status==="Acabou"?"Acabou":"A acabar")+'</span>');
-  if(m.loc)sub.push(esc(m.loc));
+  if(m.loc)sub.push('<span>'+esc(m.loc)+'</span>');
+  var det=[m.dose,m.form].filter(Boolean).map(esc).join(" · ");
   return '<div class="row'+(out?" out":"")+'">'+miniHtml(m)+
-    '<button class="main" data-ficha="'+esc(m.id)+'"><span class="nm">'+esc(m.name)+(m.dose?' <small>'+esc(m.dose)+'</small>':"")+(m.form?' <small>· '+esc(m.form)+'</small>':"")+'</span><span class="sub">'+sub.join("")+'</span></button>'+
-    '<div class="qty"><button data-q="-1" data-id="'+esc(m.id)+'" aria-label="Tirar um">−</button><b>'+(m.qty==null?"–":esc(m.qty))+'<span class="u">'+esc(m.unit||"")+'</span></b><button data-q="1" data-id="'+esc(m.id)+'" aria-label="Pôr mais um">+</button></div></div>';
+    '<button class="main" data-ficha="'+esc(m.id)+'"><span class="nm">'+esc(m.name)+(det?' <small>'+det+'</small>':"")+'</span></button>'+
+    '<div class="qty"><button data-q="-1" data-id="'+esc(m.id)+'" aria-label="Tirar um">−</button><b>'+(m.qty==null?"–":esc(m.qty))+'<span class="u">'+esc(m.unit||"")+'</span></b><button data-q="1" data-id="'+esc(m.id)+'" aria-label="Pôr mais um">+</button></div>'+
+    (sub.length?'<button class="sub" data-ficha="'+esc(m.id)+'" tabindex="-1">'+sub.join('<span class="dot">·</span>')+'</button>':"")+'</div>';
 }
 document.addEventListener("click",function(ev){
   var t=ev.target.closest("[data-ficha],[data-q],[data-addfoto],[data-verfoto],[data-goto]");if(!t)return;
@@ -313,9 +340,9 @@ function vMeds(){
   var D=S.d.defs,first=!$("#mq");
   if(first){
     $("#view").innerHTML='<div class="bar"><input id="mq" type="search" placeholder="Procurar nome ou substância" autocomplete="off"></div>'+
-    '<div class="bar"><div class="people" id="mWho"></div></div>'+
-    '<div class="bar"><select id="mCat" aria-label="Categoria"><option value="">Todas as categorias</option>'+D.categorias.map(function(c){return "<option>"+esc(c)+"</option>"}).join("")+'</select>'+
-    '<select id="mEst" aria-label="Estado"><option value="activos">Em casa</option><option value="falta">Em falta ou a acabar</option><option value="todos">Todos, também acabados</option><option value="fora">Deitados fora</option></select>'+
+    '<div class="bar"><div class="scroller" id="mWho"></div></div>'+
+    '<div class="bar"><select id="mCat" aria-label="Categoria"><option value="">Categorias</option>'+D.categorias.map(function(c){return "<option>"+esc(c)+"</option>"}).join("")+'</select>'+
+    '<select id="mEst" aria-label="Estado"><option value="activos">Em casa</option><option value="falta">Em falta</option><option value="todos">Todos</option><option value="fora">Deitados fora</option></select>'+
     '<select id="mOrd" aria-label="Ordenar"><option value="nome">Por categoria</option><option value="validade">Por validade</option></select></div><div id="mList"></div>';
     $("#mq").oninput=function(){S.q=this.value;lista()};
     $("#mCat").onchange=function(){S.cat=this.value;lista()};
@@ -358,7 +385,7 @@ function abrirFicha(id,refresh){
   var host=$("#sheetHost"),scroll=refresh&&$(".sheet")?$(".sheet").scrollTop:0;
   var quem=pessoasDe(m);
   var gal="";if(!novo){var ps=String(m.photo||"").split(",").filter(Boolean);
-    gal='<div class="box"><h3>Fotografias</h3><div class="gal">'+(ps.length?ps.map(function(p){var i=p.split(":"),src=S.fotos[i[1]];return '<div class="g"><button class="th has" data-verfoto="'+esc(i[0])+'" data-mini="'+esc(i[1])+'">'+(src?'<img alt="" src="'+src+'">':"")+'</button><button class="gx" data-rmfoto="'+esc(p)+'" aria-label="Remover fotografia">×</button></div>'}).join(""):'<span class="hint">Sem fotografias. Uma da caixa e outra do rótulo com a validade ajudam muito.</span>')+'</div>'+
+    gal='<div class="box"><h3>Fotografias</h3><div class="gal">'+(ps.length?ps.map(function(p){var i=p.split(":"),src=S.fotos[i[1]];return '<div class="g"><button class="th has" data-verfoto="'+esc(i[0])+'" data-mini="'+esc(i[1])+'">'+(src?'<img alt="" src="'+src+'">':"")+'</button><button class="gx" data-rmfoto="'+esc(p)+'" aria-label="Remover fotografia">×</button><button class="link" data-crop="'+esc(p)+'">Recortar</button></div>'}).join(""):'<span class="hint">Sem fotografias. Uma da caixa e outra do rótulo com a validade ajudam muito.</span>')+'</div>'+
     '<div class="actions"><button id="bCam"><svg class="i"><use href="#i-cam"/></svg> Tirar fotografia</button><button id="bGal">Escolher do telemóvel</button></div></div>'}
   var sv=situ(m),aviso="";
   if(!novo&&sv==="exp")aviso='<div class="banner bad">Fora de prazo desde '+esc(fmtExp(m))+'. Entrega-o no contentor Valormed de uma farmácia.</div>';
@@ -401,6 +428,7 @@ function abrirFicha(id,refresh){
     $("#bGal").onclick=function(){fotoPara=m.id;$("#fFoto").click()};
     $$("[data-rmfoto]").forEach(function(b){b.onclick=function(){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Remover?";return}
       prog("A remover…");call("removerFoto",S.pin,m.id,b.dataset.rmfoto,S.name).then(function(r){prog("");m.photo=r.photo;abrirFicha(m.id,true);render()}).catch(erro)}});
+    $$("[data-crop]").forEach(function(b){b.onclick=function(){recortarExistente(m.id,b.dataset.crop)}});
     $("#bPdf").onclick=function(){pdfPara=m.id;$("#fPdf").click()};
     $("#bLnk").onclick=function(){var u=prompt("Link do folheto (Infomed, site do laboratório ou Drive):",m.leaflet||"");if(u==null)return;u=u.trim();if(u&&!/^https?:/.test(u)){toast("O link tem de começar por http");return}
       prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{leaflet:u},u?"Link do folheto":"Folheto removido",S.name).then(function(d){prog("");upd(d)}).catch(erro)};
@@ -412,7 +440,7 @@ function abrirFicha(id,refresh){
   if(novo)setTimeout(function(){$("#fName").focus()},50);
 }
 function fecharFicha(){S.open=null;$("#sheetHost").innerHTML=""}
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("#lb").hidden)$("#lb").hidden=true;else fecharFicha()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("#crop").hidden)$("#cNo").click();else if(!$("#lb").hidden)$("#lb").hidden=true;else fecharFicha()}});
 function guardarFicha(m,novo){
   var v=function(id){var el=$(id);return el?el.value.trim():undefined};
   var doc={name:v("#fName"),active:v("#fActive"),dose:v("#fDose"),form:v("#fForm"),cat:v("#fCat"),
@@ -435,13 +463,41 @@ function guardarFicha(m,novo){
 /* ---------- fotografias ---------- */
 function reduzir(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),img=new Image();img.onload=function(){var s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};img.onerror=function(){URL.revokeObjectURL(u);rej(new Error("Não consegui ler a imagem."))};img.src=u})}
 function quadrado(file,lado){return new Promise(function(res,rej){var u=URL.createObjectURL(file),img=new Image();img.onload=function(){var m=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=lado;c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,lado,lado);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u})}
+function enviarFoto(id,g,mi){prog("A enviar fotografia…");
+  return call("adicionarFoto",S.pin,id,g,mi,S.name).then(function(r){prog("");var m=med(id);m.photo=r.photo;var ult=r.photo.split(",").pop().split(":");S.fotos[ult[1]]=mi;S.fotos[ult[0]]=g;guardaCache(ult[1],mi);render();if(S.open===id)abrirFicha(id,true)})}
 function carregarFotos(files){
-  var id=fotoPara;fotoPara=null;if(!id||!files.length)return;var lst=Array.prototype.slice.call(files),i=0;
-  (function prox(){if(i>=lst.length){prog("");toast("Fotografia guardada.");return}
+  var id=fotoPara;fotoPara=null;if(!id||!files.length)return;var lst=Array.prototype.slice.call(files);
+  if(lst.length===1){reduzir(lst[0],2400,.92).then(function(url){abrirRecorte(url,function(g,mi){enviarFoto(id,g,mi).then(function(){toast("Fotografia guardada.")}).catch(erro)})}).catch(erro);return}
+  var i=0;(function prox(){if(i>=lst.length){prog("");toast("Fotografias guardadas.");return}
     var f=lst[i++];prog("A enviar fotografia "+i+" de "+lst.length+"…");
-    Promise.all([reduzir(f,1600,.85),quadrado(f,240)]).then(function(r){S.fotosPend=r[1];return call("adicionarFoto",S.pin,id,r[0],r[1],S.name)}).then(function(r){
-      var m=med(id);m.photo=r.photo;var ult=r.photo.split(",").pop().split(":");S.fotos[ult[1]]=S.fotosPend;guardaCache(ult[1],S.fotosPend);render();if(S.open===id)abrirFicha(id,true);prox()}).catch(erro)})();
+    Promise.all([reduzir(f,1600,.85),quadrado(f,240)]).then(function(r){return enviarFoto(id,r[0],r[1])}).then(prox).catch(erro)})();
 }
+function recortarExistente(id,par){var ids=par.split(":");
+  var abre=function(url){abrirRecorte(url,function(g,mi){prog("A guardar o recorte…");call("substituirFoto",S.pin,id,par,g,mi,S.name).then(function(r){prog("");var n=r.novo.split(":");S.fotos[n[0]]=g;S.fotos[n[1]]=mi;guardaCache(n[1],mi);med(id).photo=r.photo;render();abrirFicha(id,true);toast("Recorte guardado.")}).catch(erro)})};
+  if(S.fotos[ids[0]])return abre(S.fotos[ids[0]]);
+  prog("A abrir…");call("verFotos",S.pin,[ids[0]]).then(function(o){prog("");if(o[ids[0]]){S.fotos[ids[0]]=o[ids[0]];abre(o[ids[0]])}else toast("Não encontrei a fotografia.")}).catch(erro)}
+
+/* editor de recorte: caixa em coordenadas de 0 a 1 sobre a imagem mostrada */
+var CR={box:null,ok:null,drag:null};
+function abrirRecorte(url,ok){CR.ok=ok;var im=$("#cImg");im.onload=function(){CR.box={x:.04,y:.04,w:.92,h:.92};pintaCR()};im.src=url;$("#crop").hidden=false}
+function pintaCR(){var b=CR.box,r=$("#cR");r.style.left=b.x*100+"%";r.style.top=b.y*100+"%";r.style.width=b.w*100+"%";r.style.height=b.h*100+"%"}
+$("#cR").addEventListener("pointerdown",function(e){e.preventDefault();var w=$("#cWrap").getBoundingClientRect();CR.drag={h:e.target.dataset.h||"move",x:e.clientX,y:e.clientY,b:Object.assign({},CR.box),W:w.width,H:w.height};try{this.setPointerCapture(e.pointerId)}catch(_){}});
+$("#cR").addEventListener("pointermove",function(e){var d=CR.drag;if(!d)return;var dx=(e.clientX-d.x)/d.W,dy=(e.clientY-d.y)/d.H,b=Object.assign({},d.b),M=.08,cl=function(v,a,z){return Math.max(a,Math.min(z,v))};
+  if(d.h==="move"){b.x=cl(b.x+dx,0,1-b.w);b.y=cl(b.y+dy,0,1-b.h)}
+  else{var x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h;
+    if(d.h.indexOf("w")>=0)x1=cl(x1+dx,0,x2-M);if(d.h.indexOf("e")>=0)x2=cl(x2+dx,x1+M,1);
+    if(d.h.indexOf("n")>=0)y1=cl(y1+dy,0,y2-M);if(d.h.indexOf("s")>=0)y2=cl(y2+dy,y1+M,1);
+    b={x:x1,y:y1,w:x2-x1,h:y2-y1}}
+  CR.box=b;pintaCR()});
+["pointerup","pointercancel"].forEach(function(k){$("#cR").addEventListener(k,function(){CR.drag=null})});
+$("#cAll").onclick=function(){CR.box={x:0,y:0,w:1,h:1};pintaCR()};
+$("#cNo").onclick=function(){$("#crop").hidden=true;CR.ok=null};
+$("#cRot").onclick=function(){var im=$("#cImg"),c=document.createElement("canvas");c.width=im.naturalHeight;c.height=im.naturalWidth;var x=c.getContext("2d");x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);im.src=c.toDataURL("image/jpeg",.92)};
+$("#cOk").onclick=function(){var im=$("#cImg"),b=CR.box,W=im.naturalWidth,H=im.naturalHeight;
+  var sx=Math.round(b.x*W),sy=Math.round(b.y*H),sw=Math.max(1,Math.round(b.w*W)),sh=Math.max(1,Math.round(b.h*H));
+  var s=Math.min(1,1600/Math.max(sw,sh)),c=document.createElement("canvas");c.width=Math.round(sw*s);c.height=Math.round(sh*s);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);
+  var m=Math.min(sw,sh),q=document.createElement("canvas");q.width=q.height=240;q.getContext("2d").drawImage(im,sx+(sw-m)/2,sy+(sh-m)/2,m,m,0,0,240,240);
+  var ok=CR.ok;$("#crop").hidden=true;CR.ok=null;if(ok)ok(c.toDataURL("image/jpeg",.85),q.toDataURL("image/jpeg",.8))};
 $("#fFoto").onchange=function(){carregarFotos(this.files);this.value=""};
 $("#fCam").onchange=function(){carregarFotos(this.files);this.value=""};
 $("#fPdf").onchange=function(){var f=this.files[0],id=pdfPara;this.value="";pdfPara=null;if(!f||!id)return;
