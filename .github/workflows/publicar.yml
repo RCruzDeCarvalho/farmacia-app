@@ -1,0 +1,152 @@
+name: Publicar Farmácia de Casa
+# Publica a app web (Apps Script) e gera o APK Android com o mesmo número de versão.
+# Numeração: 0.1 … 0.9, depois 1.0 … 1.9, 2.0 … (cada publicação sobe uma casa)
+# Na primeira vez cria o projecto no Apps Script e a implantação, e grava os IDs no repositório.
+
+on:
+  push:
+    branches: [main]
+    paths: ['gas/**', 'android/**', '.github/workflows/publicar.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Número da versão
+        run: |
+          K=${{ github.run_number }}
+          echo "VERSAO=$(( K / 10 )).$(( K % 10 ))" >> "$GITHUB_ENV"
+
+      - name: Verificar o código antes de publicar
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          t = open('gas/Index.html', encoding='utf-8').read()
+          for i, s in enumerate(re.findall(r'<script>(.*?)</script>', t, re.S)):
+              open(f'/tmp/s{i}.js', 'w', encoding='utf-8').write(s)
+              for l in s.split('\n'):
+                  if '//' in l.replace('\\/\\/', ''):
+                      sys.exit(f'Index.html: "//" num script (o Apps Script apaga-o): {l.strip()[:120]}')
+          PY
+          for f in /tmp/s*.js; do node --check "$f"; done
+          cp gas/Code.gs /tmp/code.js && node --check /tmp/code.js
+          echo "Código sem erros de sintaxe."
+
+      - name: Há credenciais?
+        id: chk
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::warning::Falta o secret CLASPRC_JSON. O código está verificado mas não foi publicado no Apps Script."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.ready == 'true'
+        with:
+          node-version: '20'
+
+      - name: Instalar clasp
+        if: steps.chk.outputs.ready == 'true'
+        run: npm install -g @google/clasp@2.4.2
+
+      - name: Criar o projecto no Apps Script (só da primeira vez)
+        if: steps.chk.outputs.ready == 'true'
+        working-directory: gas
+        run: |
+          if [ -f .clasp.json ]; then echo "Projecto já existe."; exit 0; fi
+          cp appsscript.json /tmp/appsscript.json
+          clasp create --type standalone --title "Farmácia de Casa" --rootDir .
+          cp /tmp/appsscript.json appsscript.json
+          cat .clasp.json
+          echo "NOVO=1" >> "$GITHUB_ENV"
+
+      - name: Pôr a versão na app
+        if: steps.chk.outputs.ready == 'true'
+        run: sed -i "s/__VERSAO__/$VERSAO/" gas/Index.html
+
+      - name: Enviar o código
+        if: steps.chk.outputs.ready == 'true'
+        working-directory: gas
+        run: clasp push --force
+
+      - name: Nova versão na implantação da app
+        if: steps.chk.outputs.ready == 'true'
+        working-directory: gas
+        run: |
+          MSG="v$VERSAO · GitHub ${GITHUB_SHA::7} $(date -u +'%Y-%m-%d %H:%M')"
+          OUT=$(clasp version "$MSG"); echo "$OUT"
+          V=$(echo "$OUT" | grep -o '[0-9]\+' | tail -1)
+          DEP=$(tr -d '[:space:]' < deployment-id.txt || true)
+          if [ -z "$DEP" ]; then
+            OUT=$(clasp deploy --versionNumber "$V" --description "$MSG"); echo "$OUT"
+            DEP=$(echo "$OUT" | grep -o 'AKfyc[A-Za-z0-9_-]*' | head -1)
+            [ -n "$DEP" ] || { echo "Não consegui ler o ID da implantação"; exit 1; }
+            echo "$DEP" > deployment-id.txt
+            echo "NOVO=1" >> "$GITHUB_ENV"
+          else
+            clasp deploy --deploymentId "$DEP" --versionNumber "$V" --description "$MSG"
+          fi
+          SID=$(python3 -c "import json;print(json.load(open('.clasp.json'))['scriptId'])")
+          echo "### Farmácia de Casa $VERSAO publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "- App: https://script.google.com/macros/s/$DEP/exec" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Editor: https://script.google.com/d/$SID/edit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Gravar os IDs no repositório (só da primeira vez)
+        if: steps.chk.outputs.ready == 'true' && env.NOVO == '1'
+        run: |
+          DEP=$(tr -d '[:space:]' < gas/deployment-id.txt)
+          printf "// Link da app do Apps Script (o que acaba em /exec). Preenchido na primeira publicação.\nwindow.FARMACIA_APP_URL = 'https://script.google.com/macros/s/%s/exec';\n" "$DEP" > config.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gas/.clasp.json gas/deployment-id.txt config.js
+          git commit -m "Ligar ao projecto do Apps Script [skip ci]"
+          git push
+
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Número da versão
+        run: |
+          K=${{ github.run_number }}
+          echo "VERSAO=$(( K / 10 )).$(( K % 10 ))" >> "$GITHUB_ENV"
+          echo "VERSAO_CODIGO=$K" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar o APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Publicar o APK nas Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "FarmaciaDeCasa-v$VERSAO.apk"
+          gh release create "v$VERSAO" "FarmaciaDeCasa-v$VERSAO.apk" \
+            --title "Farmácia de Casa $VERSAO" --latest \
+            --notes "Versão $VERSAO da app Android. A mais recente está sempre em https://github.com/${{ github.repository }}/releases/latest"

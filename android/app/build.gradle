@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+// O número da versão vem da publicação automática (GitHub Actions)
+def versao = System.getenv('VERSAO') ?: '0.1'
+def codigo = (System.getenv('VERSAO_CODIGO') ?: '1').toInteger()
+
+android {
+    namespace 'pt.ricardo.farmacia'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'pt.ricardo.farmacia'
+        minSdk 26
+        targetSdk 34
+        versionCode codigo
+        versionName versao
+    }
+
+    signingConfigs {
+        casa {
+            storeFile file('../farmacia.keystore')
+            storePassword 'farmacia-casa'
+            keyAlias 'farmacia'
+            keyPassword 'farmacia-casa'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.casa
+        }
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

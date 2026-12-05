@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Farmácia de Casa</title>
+<meta name="theme-color" content="#2f6f5e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Farmácia">
+<style>
+  html,body{margin:0;height:100%;background:#f4f6f4}
+  @media (prefers-color-scheme:dark){html,body{background:#0f1513}}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+  iframe{border:0;width:100%;height:100%;display:block}
+  #off{display:none;color:#56645e;font:16px system-ui,sans-serif;text-align:center;padding:30vh 24px 0}
+  #inst{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:12px;font:14px system-ui,sans-serif;background:#2f6f5e;color:#fff;padding:8px 14px;border-radius:999px;text-decoration:none}
+</style>
+</head>
+<body>
+<iframe id="app" title="Farmácia de Casa" allow="clipboard-write"></iframe>
+<div id="off">Sem ligação à internet.<br>A farmácia precisa de rede para ler a folha.</div>
+<a id="inst" href="https://github.com/RCruzDeCarvalho/farmacia-app/releases/latest">Instalar a app Android</a>
+<script src="config.js"></script>
+<script>
+  const U = window.FARMACIA_APP_URL || "";
+  const off = document.getElementById("off"), app = document.getElementById("app");
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(U)) { off.textContent = "A app ainda está a ser publicada. Volta daqui a uns minutos."; off.style.display = "block"; app.style.display = "none"; }
+  else app.src = U;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  function net(){ const on = navigator.onLine; app.style.display = on ? 'block' : 'none'; off.style.display = on ? 'none' : 'block'; }
+  addEventListener('online', () => { net(); app.src = app.src; });
+  addEventListener('offline', net); if (U) net();
+  // Na app Android o botão de instalar não aparece. Num browser Android aparece durante uns segundos.
+  if (/Android/.test(navigator.userAgent) && !window.FarmaciaAndroid && !matchMedia('(display-mode: standalone)').matches) {
+    const a = document.getElementById('inst'); a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 8000);
+  }
+
+  // Partilhar a lista de compras. A app corre dentro de molduras do Google que não deixam abrir
+  // o menu de partilha, por isso pede a esta página que o faça.
+  addEventListener('message', async e => {
+    const d = e.data || {};
+    if (d.type !== 'fc-share') return;
+    let host = ''; try { host = new URL(e.origin).hostname; } catch (_) {}
+    if (!/\.googleusercontent\.com$/.test(host)) return;
+    const reply = extra => { try { e.source.postMessage(Object.assign({ type: 'fc-share-r', id: d.id }, extra), e.origin); } catch (_) {} };
+    reply({ ack: true });
+    try {
+      if (window.FarmaciaAndroid) return reply({ ok: !!window.FarmaciaAndroid.partilharTexto(String(d.text || '')), done: true });
+      if (navigator.share) { await navigator.share({ text: String(d.text || ''), title: 'Lista de compras' }); return reply({ ok: true, done: true }); }
+      reply({ ok: false, done: true });
+    } catch (err) { reply({ ok: err && err.name === 'AbortError', done: true }); }
+  });
+</script>
+</body>
+</html>

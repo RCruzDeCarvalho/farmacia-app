@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt"><head><base target="_top"><meta charset="utf-8">
+<script>window.onerror=function(m,s,l,c){var d=document.createElement("pre");d.style.cssText="color:#ffb4ab;background:#3a1512;padding:12px;margin:12px;white-space:pre-wrap;font-size:13px";d.textContent="Erro na app: "+m+" (linha "+l+":"+c+")";document.body.insertBefore(d,document.body.firstChild)};</script>
+<title>Farmácia de Casa</title>
+<style>
+/* Contexto: ferramenta doméstica para duas pessoas, usada umas vezes por semana. Lente: contenção.
+   Só a folha da ficha entra com movimento (continuidade). Listas, filtros e +/- mudam sem animação. */
+:root{
+  --bg:#f4f6f4;--surface:#ffffff;--surface2:#eef2ef;--ink:#17211d;--muted:#56645e;--line:#d6ddd8;
+  --accent:#2f6f5e;--accent-ink:#ffffff;--accent-soft:#dcebe5;
+  --bad:#b3261e;--bad-soft:#fbe4e1;--warn:#9a5800;--warn-soft:#fbecd6;--ok:#2f6f5e;--ok-soft:#e0efe8;
+  --r:10px;--f:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --dec:cubic-bezier(.2,0,0,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1513;--surface:#18201d;--surface2:#1f2925;--ink:#e3ebe7;--muted:#9aaba4;--line:#2c3833;
+  --accent:#7cc4ad;--accent-ink:#06231b;--accent-soft:#1d3a31;
+  --bad:#ffb4ab;--bad-soft:#40201c;--warn:#f2bd72;--warn-soft:#3a2a12;--ok:#7cc4ad;--ok-soft:#1d3a31;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:84px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 13px;min-height:44px;transition:transform .12s var(--dec)}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button.link{border:none;background:none;color:var(--accent);padding:6px 4px;min-height:0;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* entrada */
+.gate{max-width:400px;margin:10vh auto 0;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:12px}
+.gate h1{margin:0;font-size:24px;display:flex;align-items:center;gap:10px}
+.gate h1 svg{width:34px;height:34px;color:var(--accent)}
+.gate p{margin:0;color:var(--muted);font-size:15px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.err{color:var(--bad);font-size:14px}
+
+/* cabeçalho */
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:10px;padding:10px 0 6px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.brand svg{color:var(--accent);width:26px;height:26px}
+.who{margin-left:auto;font-size:14px;color:var(--muted)}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+nav::-webkit-scrollbar{display:none}
+nav button{border:none;background:none;color:var(--muted);display:flex;align-items:center;gap:6px;font-weight:600;padding:8px 12px;white-space:nowrap;position:relative}
+nav button[aria-current="page"]{background:var(--accent-soft);color:var(--ink)}
+.badge{background:var(--accent);color:var(--accent-ink);font-size:12px;min-width:20px;height:20px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-family:var(--mono)}
+.badge.bad{background:var(--bad);color:#fff}
+@media (max-width:560px){nav button span.t{display:none}nav{justify-content:space-between}}
+
+main{padding:16px 0 110px}
+h2.pt{font-size:22px;margin:4px 0 4px}
+.intro{color:var(--muted);margin:0 0 14px;font-size:15px}
+.sech{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+
+/* início */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:96px}
+.tile b{font-size:30px;font-family:var(--mono);line-height:1.1}
+.tile span{color:var(--muted);font-size:14px}
+.tile.bad b{color:var(--bad)}.tile.warn b{color:var(--warn)}
+.people{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;background:var(--surface);border:1px solid var(--line)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* listas */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .main{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;gap:3px;background:none;border:none;padding:0;text-align:left;min-height:0;border-radius:0}
+.row .main:active{transform:none}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.nm small{font-weight:400;color:var(--muted)}
+.sub{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);align-items:center}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--surface2);white-space:nowrap}
+.pill.bad{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.pill.warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.th{width:52px;height:52px;flex:none;border-radius:8px;border:1.5px dashed var(--line);background:var(--surface2);padding:0;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.th.has{border:1px solid var(--line);background:#fff}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th svg{width:20px;height:20px}
+.qty{display:flex;align-items:center;gap:4px;flex:none}
+.qty button{width:40px;height:40px;min-height:0;padding:0;font-size:20px;line-height:1}
+.qty b{font-family:var(--mono);font-size:17px;min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}
+.qty .u{font-size:11px;color:var(--muted);display:block;text-align:center;font-weight:400;font-family:var(--f)}
+.row.out{opacity:.6}
+.grp{margin-bottom:18px}
+.grp h3{font-size:14px;margin:0 0 6px;color:var(--muted);font-weight:600;display:flex;gap:8px;align-items:baseline}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input[type=search]{flex:1 1 220px}
+.bar select{flex:1 1 150px;width:auto}
+.empty{padding:32px 16px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;border-radius:16px;padding:14px 18px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+
+/* ficha */
+.scrim{position:fixed;inset:0;background:rgba(8,14,12,.45);z-index:20}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--surface);z-index:21;overflow-y:auto;padding:16px 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:entra .24s var(--dec)}@keyframes entra{from{transform:translateX(28px);opacity:.4}}}
+.shd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.shd h2{margin:0;font-size:21px;line-height:1.25}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .full{grid-column:1/-1}
+@media (max-width:520px){.form{grid-template-columns:1fr}}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions.end{justify-content:flex-end}
+.box{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px}
+.box h3{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gal{display:flex;gap:10px;flex-wrap:wrap}
+.gal .g{position:relative}
+.gal .th{width:84px;height:84px}
+.gx{position:absolute;top:-8px;right:-8px;width:28px;height:28px;min-height:0;padding:0;border-radius:14px;background:var(--ink);color:var(--bg);border:none;font-size:15px}
+.gx.sure{background:var(--bad);color:#fff;width:auto;padding:0 8px;font-size:12px}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.banner{padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:14px}
+.banner.bad{background:var(--bad-soft);color:var(--bad)}
+.banner.ok{background:var(--ok-soft);color:var(--ok)}
+
+.ovl{position:fixed;inset:0;z-index:30;background:rgba(4,8,7,.94);display:flex;align-items:center;justify-content:center}
+.ovl img{max-width:100%;max-height:calc(100% - 100px);object-fit:contain;background:#fff;border-radius:6px}
+.ovl .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;background:rgba(255,255,255,.14);color:#fff;border:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
+.prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
+.hist{display:flex;flex-direction:column}
+.hist div{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;gap:4px 10px;flex-wrap:wrap;font-size:14px}
+.hist div:last-child{border-bottom:none}
+.hist time{color:var(--muted);font-variant-numeric:tabular-nums}
+.hist em{color:var(--muted);font-style:normal}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ver{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cross" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9.2 7.9l5.6 8.1" /></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.3z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+</svg>
+
+<div id="gate" class="gate" hidden>
+  <h1><svg class="i"><use href="#i-cross"/></svg>Farmácia de Casa</h1>
+  <p id="gTxt">Escreve o código da casa e o teu nome. O nome fica no histórico.</p>
+  <form id="gForm" style="display:flex;flex-direction:column;gap:12px">
+    <label>Código da casa<input id="gPin" type="password" autocomplete="current-password" required minlength="4"></label>
+    <label id="gPin2L" hidden>Repete o código<input id="gPin2" type="password" autocomplete="new-password" minlength="4"></label>
+    <label>O teu nome<input id="gName" autocomplete="name" required placeholder="ex. Ricardo"></label>
+    <span class="err" id="gErr" hidden></span>
+    <button class="primary" type="submit" id="gBtn">Entrar</button>
+  </form>
+</div>
+<div id="loading" class="empty" style="margin-top:20vh">A abrir a farmácia…</div>
+
+<div id="app" hidden>
+<header><div class="wrap">
+  <div class="hrow">
+    <div class="brand"><svg class="i"><use href="#i-cross"/></svg>Farmácia de Casa</div>
+    <span class="who" id="who"></span>
+    <button class="link" id="btnOut">Sair</button>
+  </div>
+  <nav aria-label="Secções">
+    <button data-v="inicio" aria-current="page"><svg class="i"><use href="#i-home"/></svg><span class="t">Início</span></button>
+    <button data-v="meds"><svg class="i"><use href="#i-pill"/></svg><span class="t">Medicamentos</span></button>
+    <button data-v="compras"><svg class="i"><use href="#i-cart"/></svg><span class="t">Compras</span><span class="badge" id="bCompras" hidden></span></button>
+    <button data-v="hist"><svg class="i"><use href="#i-clock"/></svg><span class="t">Histórico</span></button>
+    <button data-v="defs"><svg class="i"><use href="#i-gear"/></svg><span class="t">Definições</span></button>
+  </nav>
+</div></header>
+<main><div class="wrap" id="view"></div></main>
+<button class="primary fab" id="fab" hidden><svg class="i"><use href="#i-plus"/></svg>Novo medicamento</button>
+</div>
+
+<div id="sheetHost"></div>
+<div class="ovl" id="lb" hidden><button class="x" id="lbX">Fechar</button><img id="lbImg" alt=""></div>
+<input type="file" id="fFoto" accept="image/*" multiple hidden>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fPdf" accept="application/pdf" hidden>
+
+<script>
+var VERSAO="__VERSAO__";
+var INFOMED="https:\/\/extranet.infarmed.pt\/INFOMED-fo\/";
+var S={pin:"",name:"",d:null,view:"inicio",q:"",who:"",cat:"",est:"activos",ord:"nome",open:null,fotos:{}};
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function call(fn){var a=Array.prototype.slice.call(arguments,1);return new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn].apply(null,a)})}
+function guardaLS(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function leLS(k){try{return localStorage.getItem(k)}catch(e){return null}}
+var tT;function toast(t,ms){var el=$("#toastEl");if(!el){el=document.createElement("div");el.className="toast";el.id="toastEl";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(function(){el.hidden=true},ms||2600)}
+function prog(t){var el=$("#progEl");if(!el){el=document.createElement("div");el.className="prog";el.id="progEl";document.body.appendChild(el)}el.textContent=t||"";el.hidden=!t}
+function erro(e){prog("");var m=(e&&e.message)||String(e);if(/CODIGO_ERRADO/.test(m)){sair();return}toast("Não deu: "+m.replace(/^Error:\s*/,""),5000)}
+
+/* ---------- datas e avisos ---------- */
+function hoje(){var d=new Date();d.setHours(0,0,0,0);return d}
+function fimMes(s){var m=String(s||"").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);if(!m)return null;return m[3]?new Date(+m[1],+m[2]-1,+m[3]):new Date(+m[1],+m[2],0)}
+function valEf(m){var v=fimMes(m.exp),a=fimMes(m.opened),d=Number(m.afterOpen);if(a&&d){var x=new Date(a.getTime()+d*864e5);if(!v||x<v)v=x}return v}
+function fmtD(d){return ("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear()}
+function fmtExp(m){var v=valEf(m);if(!v)return "";var porAbrir=fimMes(m.exp)&&v<fimMes(m.exp);if(!porAbrir&&/^\d{4}-\d{2}$/.test(m.exp))return ("0"+(v.getMonth()+1)).slice(-2)+"/"+v.getFullYear();return fmtD(v)}
+function situ(m){
+  if(m.status==="Deitado fora")return "fora";
+  var v=valEf(m),h=hoje(),dias=(S.d&&S.d.defs.diasAviso)||60;
+  if(m.status!=="Acabou"&&v&&v<h)return "exp";
+  if(m.status!=="Acabou"&&v&&v<=new Date(h.getTime()+dias*864e5))return "quase";
+  return "ok";
+}
+function emFalta(m){return m.status!=="Deitado fora"&&(m.status==="Acabou"||(m.min!=null&&m.qty!=null&&m.qty<=m.min))}
+function pillVal(m){var s=situ(m),t=fmtExp(m);if(!t)return "";if(s==="exp")return '<span class="pill bad">Fora de prazo '+esc(t)+'</span>';if(s==="quase")return '<span class="pill warn">Expira '+esc(t)+'</span>';return '<span class="pill">Val. '+esc(t)+'</span>'}
+function pessoasDe(m){return String(m.who||"").split(/\s*,\s*/).filter(Boolean)}
+
+/* ---------- entrada ---------- */
+var primeira=false;
+function mostraGate(cfg){
+  $("#loading").hidden=true;$("#app").hidden=true;$("#gate").hidden=false;
+  primeira=!cfg;$("#gPin2L").hidden=cfg;$("#gPin2").required=!cfg;
+  $("#gTxt").textContent=cfg?"Escreve o código da casa e o teu nome. O nome fica no histórico.":"Primeira vez. Escolhe um código para a casa (pelo menos 4 caracteres) e dá-o depois a quem também vai usar a app.";
+  $("#gBtn").textContent=cfg?"Entrar":"Escolher código e entrar";
+  $("#gName").value=leLS("fc-nome")||"";
+}
+$("#gForm").addEventListener("submit",function(ev){
+  ev.preventDefault();var p=$("#gPin").value.trim(),n=$("#gName").value.trim(),e=$("#gErr");e.hidden=true;
+  if(primeira&&p!==$("#gPin2").value.trim()){e.textContent="Os dois códigos não são iguais.";e.hidden=false;return}
+  $("#gBtn").disabled=true;
+  call(primeira?"definirCodigo":"getData",p,n).then(function(d){S.pin=p;S.name=n;guardaLS("fc-pin",p);guardaLS("fc-nome",n);entrar(d)})
+  .catch(function(err){var m=String(err&&err.message||err);e.textContent=/CODIGO_ERRADO/.test(m)?"Código errado.":/JA_CONFIGURADO/.test(m)?"O código já foi escolhido. Usa o código da casa.":m;e.hidden=false;if(/JA_CONFIGURADO/.test(m))mostraGate(true)})
+  .then(function(){$("#gBtn").disabled=false});
+});
+function sair(){guardaLS("fc-pin",null);S.pin="";S.d=null;fecharFicha();call("estado").then(function(r){mostraGate(r.configurado)}).catch(function(){mostraGate(true)})}
+$("#btnOut").onclick=sair;
+function entrar(d){S.d=d;$("#gate").hidden=true;$("#loading").hidden=true;$("#app").hidden=false;$("#who").textContent=S.name;render()}
+function arranque(){
+  var p=leLS("fc-pin"),n=leLS("fc-nome");
+  if(p&&n){S.pin=p;S.name=n;call("getData",p).then(entrar).catch(function(){guardaLS("fc-pin",null);call("estado").then(function(r){mostraGate(r.configurado)})});return}
+  call("estado").then(function(r){mostraGate(r.configurado)}).catch(function(e){$("#loading").textContent="Não consegui ligar à app: "+(e.message||e)});
+}
+
+/* ---------- navegação ---------- */
+$$("nav button").forEach(function(b){b.onclick=function(){S.view=b.dataset.v;render();scrollTo(0,0)}});
+$("#fab").onclick=function(){abrirFicha(null)};
+function render(){
+  if(!S.d)return;
+  $$("nav button").forEach(function(b){if(b.dataset.v===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  var n=S.d.compras.length,bc=$("#bCompras");bc.hidden=!n;bc.textContent=n;
+  $("#fab").hidden=!(S.view==="meds"||S.view==="inicio");
+  ({inicio:vInicio,meds:vMeds,compras:vCompras,hist:vHist,defs:vDefs})[S.view]();
+  carregarMinis();
+}
+function upd(d){if(d&&d.meds)S.d=d;render();if(S.open)abrirFicha(S.open,true)}
+
+/* ---------- linha de medicamento ---------- */
+function miniHtml(m,grande){
+  var p=String(m.photo||"").split(",").filter(Boolean)[0];
+  if(!p)return '<button class="th" data-addfoto="'+esc(m.id)+'" aria-label="Juntar fotografia"><svg class="i"><use href="#i-cam"/></svg></button>';
+  var ids=p.split(":");var src=S.fotos[ids[1]];
+  return '<button class="th has" data-verfoto="'+esc(ids[0])+'" data-mini="'+esc(ids[1])+'" aria-label="Ver fotografia">'+(src?'<img alt="" src="'+src+'">':"")+'</button>';
+}
+function rowHtml(m){
+  var out=m.status==="Acabou"||m.status==="Deitado fora";
+  var sub=[];pessoasDe(m).forEach(function(p){sub.push('<span class="pill ok">'+esc(p)+'</span>')});
+  var pv=pillVal(m);if(pv)sub.push(pv);
+  if(emFalta(m))sub.push('<span class="pill warn">'+(m.status==="Acabou"?"Acabou":"A acabar")+'</span>');
+  if(m.loc)sub.push(esc(m.loc));
+  return '<div class="row'+(out?" out":"")+'">'+miniHtml(m)+
+    '<button class="main" data-ficha="'+esc(m.id)+'"><span class="nm">'+esc(m.name)+(m.dose?' <small>'+esc(m.dose)+'</small>':"")+(m.form?' <small>· '+esc(m.form)+'</small>':"")+'</span><span class="sub">'+sub.join("")+'</span></button>'+
+    '<div class="qty"><button data-q="-1" data-id="'+esc(m.id)+'" aria-label="Tirar um">−</button><b>'+(m.qty==null?"–":esc(m.qty))+'<span class="u">'+esc(m.unit||"")+'</span></b><button data-q="1" data-id="'+esc(m.id)+'" aria-label="Pôr mais um">+</button></div></div>';
+}
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-ficha],[data-q],[data-addfoto],[data-verfoto],[data-goto]");if(!t)return;
+  if(t.dataset.ficha)abrirFicha(t.dataset.ficha);
+  else if(t.dataset.q){var id=t.dataset.id,dq=Number(t.dataset.q),m=med(id);if(dq<0&&!(m.qty>0))return;
+    m.qty=Math.max(0,(m.qty||0)+dq);render();
+    call("ajustarQuantidade",S.pin,id,dq,S.name).then(function(d){S.d=d;render();var mm=med(id);if(dq<0&&emFalta(mm)&&!naLista(id))toast(mm.name+" está a acabar. Podes pô-lo na lista de compras na ficha.")}).catch(erro)}
+  else if(t.dataset.addfoto){fotoPara=t.dataset.addfoto;$("#fFoto").click()}
+  else if(t.dataset.verfoto)verFoto(t.dataset.verfoto);
+  else if(t.dataset.goto){var g=t.dataset.goto.split(":");S.view=g[0];if(g[1]==="exp"){S.ord="validade";S.est="activos"}if(g[1]==="falta"){S.est="falta"}render()}
+});
+function med(id){return S.d.meds.filter(function(m){return m.id===id})[0]}
+function naLista(id){return S.d.compras.some(function(c){return c.med===id})}
+
+/* ---------- início ---------- */
+function vInicio(){
+  var ms=S.d.meds.filter(function(m){return m.status!=="Deitado fora"});
+  var exp=ms.filter(function(m){return situ(m)==="exp"}),q=ms.filter(function(m){return situ(m)==="quase"}),f=ms.filter(emFalta);
+  var h='<h2 class="pt">Olá, '+esc(S.name)+'</h2><p class="intro">'+(ms.length?ms.length+" medicamentos em casa.":"Ainda não há medicamentos. Começa pelo botão Novo medicamento.")+'</p>'+
+  '<div class="tiles">'+
+   '<button class="tile'+(exp.length?" bad":"")+'" data-goto="meds:exp"><b>'+exp.length+'</b><span>Fora de prazo</span></button>'+
+   '<button class="tile'+(q.length?" warn":"")+'" data-goto="meds:exp"><b>'+q.length+'</b><span>Expiram em '+S.d.defs.diasAviso+' dias</span></button>'+
+   '<button class="tile" data-goto="meds:falta"><b>'+f.length+'</b><span>Em falta ou a acabar</span></button>'+
+   '<button class="tile" data-goto="compras"><b>'+S.d.compras.length+'</b><span>Na lista de compras</span></button></div>';
+  if(S.d.defs.pessoas.length)h+='<div class="sech">De quem</div><div class="people">'+S.d.defs.pessoas.map(function(p){var n=ms.filter(function(m){return pessoasDe(m).indexOf(p)>=0}).length;return '<button class="chip" data-pessoa="'+esc(p)+'">'+esc(p)+' · '+n+'</button>'}).join("")+'</div>';
+  if(exp.length)h+='<div class="sech">Fora de prazo</div><p class="hint" style="margin-bottom:8px">Entregar no contentor Valormed de uma farmácia e marcar como deitado fora na ficha.</p><div class="list">'+exp.map(rowHtml).join("")+'</div>';
+  if(q.length)h+='<div class="sech">A expirar</div><div class="list">'+q.sort(porVal).map(rowHtml).join("")+'</div>';
+  $("#view").innerHTML=h;
+  $$("[data-pessoa]").forEach(function(b){b.onclick=function(){S.who=b.dataset.pessoa;S.view="meds";render()}});
+}
+function porVal(a,b){var x=valEf(a),y=valEf(b);return (x?x.getTime():9e15)-(y?y.getTime():9e15)}
+
+/* ---------- medicamentos ---------- */
+function vMeds(){
+  var D=S.d.defs,first=!$("#mq");
+  if(first){
+    $("#view").innerHTML='<div class="bar"><input id="mq" type="search" placeholder="Procurar nome ou substância" autocomplete="off"></div>'+
+    '<div class="bar"><div class="people" id="mWho"></div></div>'+
+    '<div class="bar"><select id="mCat" aria-label="Categoria"><option value="">Todas as categorias</option>'+D.categorias.map(function(c){return "<option>"+esc(c)+"</option>"}).join("")+'</select>'+
+    '<select id="mEst" aria-label="Estado"><option value="activos">Em casa</option><option value="falta">Em falta ou a acabar</option><option value="todos">Todos, também acabados</option><option value="fora">Deitados fora</option></select>'+
+    '<select id="mOrd" aria-label="Ordenar"><option value="nome">Por categoria</option><option value="validade">Por validade</option></select></div><div id="mList"></div>';
+    $("#mq").oninput=function(){S.q=this.value;lista()};
+    $("#mCat").onchange=function(){S.cat=this.value;lista()};
+    $("#mEst").onchange=function(){S.est=this.value;lista()};
+    $("#mOrd").onchange=function(){S.ord=this.value;lista()};
+  }
+  $("#mq").value=S.q;$("#mCat").value=S.cat;$("#mEst").value=S.est;$("#mOrd").value=S.ord;
+  $("#mWho").innerHTML=['<button class="chip" data-w="" aria-pressed="'+(!S.who)+'">Todos</button>'].concat(D.pessoas.map(function(p){return '<button class="chip" data-w="'+esc(p)+'" aria-pressed="'+(S.who===p)+'">'+esc(p)+'</button>'})).join("");
+  $$("#mWho [data-w]").forEach(function(b){b.onclick=function(){S.who=b.dataset.w;vMeds();carregarMinis()}});
+  lista();
+}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
+function lista(){
+  var q=norm(S.q);
+  var ms=S.d.meds.filter(function(m){
+    if(S.est==="activos"&&(m.status==="Deitado fora"||m.status==="Acabou"))return false;
+    if(S.est==="falta"&&!emFalta(m))return false;
+    if(S.est==="todos"&&m.status==="Deitado fora")return false;
+    if(S.est==="fora"&&m.status!=="Deitado fora")return false;
+    if(S.cat&&m.cat!==S.cat)return false;
+    if(S.who&&pessoasDe(m).indexOf(S.who)<0)return false;
+    if(q&&norm(m.name+" "+m.active+" "+m.notes).indexOf(q)<0)return false;
+    return true});
+  var h="";
+  if(!ms.length)h='<div class="empty"><strong>Nada por aqui</strong>'+(S.d.meds.length?"Experimenta tirar algum filtro.":"Junta o primeiro medicamento no botão Novo medicamento.")+'</div>';
+  else if(S.ord==="validade")h='<div class="list">'+ms.sort(porVal).map(rowHtml).join("")+'</div>';
+  else{var g={};ms.forEach(function(m){var c=m.cat||"Sem categoria";(g[c]=g[c]||[]).push(m)});
+    var ordem=S.d.defs.categorias.concat(Object.keys(g).filter(function(c){return S.d.defs.categorias.indexOf(c)<0}));
+    ordem.forEach(function(c){if(!g[c])return;h+='<div class="grp"><h3>'+esc(c)+' <span>'+g[c].length+'</span></h3><div class="list">'+g[c].sort(function(a,b){return a.name.localeCompare(b.name,"pt")}).map(rowHtml).join("")+'</div></div>'})}
+  $("#mList").innerHTML=h;carregarMinis();
+}
+
+/* ---------- ficha ---------- */
+var fotoPara=null,pdfPara=null;
+function opt(lst,v){var o=lst.slice();if(v&&o.indexOf(v)<0)o.push(v);return '<option value=""></option>'+o.map(function(x){return '<option'+(x===v?" selected":"")+'>'+esc(x)+'</option>'}).join("")}
+function abrirFicha(id,refresh){
+  var m=id?med(id):{status:"Em casa",who:S.who||"",cat:S.cat||"",unit:"caixas",qty:1};
+  if(id&&!m){fecharFicha();return}
+  S.open=id;var D=S.d.defs,novo=!id;
+  var host=$("#sheetHost"),scroll=refresh&&$(".sheet")?$(".sheet").scrollTop:0;
+  var quem=pessoasDe(m);
+  var gal="";if(!novo){var ps=String(m.photo||"").split(",").filter(Boolean);
+    gal='<div class="box"><h3>Fotografias</h3><div class="gal">'+(ps.length?ps.map(function(p){var i=p.split(":"),src=S.fotos[i[1]];return '<div class="g"><button class="th has" data-verfoto="'+esc(i[0])+'" data-mini="'+esc(i[1])+'">'+(src?'<img alt="" src="'+src+'">':"")+'</button><button class="gx" data-rmfoto="'+esc(p)+'" aria-label="Remover fotografia">×</button></div>'}).join(""):'<span class="hint">Sem fotografias. Uma da caixa e outra do rótulo com a validade ajudam muito.</span>')+'</div>'+
+    '<div class="actions"><button id="bCam"><svg class="i"><use href="#i-cam"/></svg> Tirar fotografia</button><button id="bGal">Escolher do telemóvel</button></div></div>'}
+  var sv=situ(m),aviso="";
+  if(!novo&&sv==="exp")aviso='<div class="banner bad">Fora de prazo desde '+esc(fmtExp(m))+'. Entrega-o no contentor Valormed de uma farmácia.</div>';
+  else if(!novo&&sv==="quase")aviso='<div class="banner">Expira a '+esc(fmtExp(m))+'.</div>';
+  var folheto=m.leaflet?'<a class="link" href="'+esc(m.leaflet)+'" target="_blank" rel="noopener">Abrir o folheto</a>':'<span class="hint">Ainda sem folheto.</span>';
+  host.innerHTML='<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ficha do medicamento">'+
+   '<div class="shd"><h2>'+(novo?"Novo medicamento":esc(m.name))+'</h2><button id="shX">Fechar</button></div>'+aviso+gal+
+   '<div class="form">'+
+    '<label class="full">Nome<input id="fName" value="'+esc(m.name)+'" placeholder="ex. Ben-u-ron" required></label>'+
+    '<label>Substância activa<input id="fActive" value="'+esc(m.active)+'" placeholder="ex. paracetamol"></label>'+
+    '<label>Dosagem<input id="fDose" value="'+esc(m.dose)+'" placeholder="ex. 500 mg"></label>'+
+    '<label>Forma<select id="fForm">'+opt(D.formas,m.form)+'</select></label>'+
+    '<label>Categoria<select id="fCat">'+opt(D.categorias,m.cat)+'</select></label>'+
+    '<label class="full">Para quem<div class="checks" id="fWho">'+D.pessoas.map(function(p){return '<button type="button" class="chip" data-p="'+esc(p)+'" aria-pressed="'+(quem.indexOf(p)>=0)+'">'+esc(p)+'</button>'}).join("")+'</div></label>'+
+    '<label>Quantidade<input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="'+(m.qty==null?"":esc(m.qty))+'"></label>'+
+    '<label>Unidade<input id="fUnit" value="'+esc(m.unit)+'" placeholder="caixas, comprimidos, frascos" list="lUnit"></label>'+
+    '<label>Avisar quando houver só<input id="fMin" type="number" inputmode="decimal" min="0" step="any" value="'+(m.min==null?"":esc(m.min))+'" placeholder="vazio = não avisar"></label>'+
+    '<label>Local<select id="fLoc">'+opt(D.locais,m.loc)+'</select></label>'+
+    '<label>Validade da caixa<input id="fExp" type="month" value="'+esc(String(m.exp||"").slice(0,7))+'"></label>'+
+    '<label>Aberto em<input id="fOpened" type="date" value="'+esc(m.opened)+'"></label>'+
+    '<label class="full">Dura quantos dias depois de aberto<input id="fAfter" type="number" inputmode="numeric" min="0" value="'+(m.afterOpen==null?"":esc(m.afterOpen))+'" placeholder="ex. 14 para muitos xaropes de antibiótico, ver o folheto"></label>'+
+    '<label class="full">Notas<textarea id="fNotes" placeholder="ex. dose receitada pela pediatra, guardar no frigorífico">'+esc(m.notes)+'</textarea></label>'+
+    (novo?"":'<label>Estado<select id="fStatus">'+["Em casa","Acabou","Deitado fora"].map(function(x){return '<option'+(x===m.status?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>')+
+   '</div><datalist id="lUnit"><option>caixas</option><option>comprimidos</option><option>frascos</option><option>saquetas</option><option>embalagens</option><option>unidades</option></datalist>'+
+   '<div class="actions end"><button class="primary" id="bSave">'+(novo?"Guardar medicamento":"Guardar alterações")+'</button></div>'+
+   (novo?"":'<div class="box"><h3>Folheto informativo</h3>'+folheto+
+     '<div class="actions"><button id="bPdf">Carregar PDF</button><button id="bLnk">Colar link</button><a class="link" href="'+INFOMED+'" target="_blank" rel="noopener" id="bInfo" style="align-self:center">Procurar no Infomed</a></div>'+
+     '<p class="hint">No Infomed procura pelo nome, abre a ficha e usa o Folheto Informativo. O nome vai para a área de transferência quando tocas em Procurar.</p></div>'+
+   '<div class="box"><h3>Acções</h3><div class="actions">'+
+     (naLista(m.id)?'<span class="hint">Já está na lista de compras.</span>':'<button id="bBuy"><svg class="i"><use href="#i-cart"/></svg> Pôr na lista de compras</button>')+
+     (m.status!=="Deitado fora"?'<button class="danger" id="bBin">Deitado fora</button>':"")+'</div></div>'+
+   '<p class="hint">'+esc(m.id)+(m.updatedAt?" · alterado a "+esc(m.updatedAt)+(m.updatedBy?" por "+esc(m.updatedBy):""):"")+'</p>')+
+  '</div>';
+  var sh=$(".sheet");sh.scrollTop=scroll;if(refresh)sh.style.animation="none";
+  $("#scrim").onclick=fecharFicha;$("#shX").onclick=fecharFicha;
+  $$("#fWho [data-p]").forEach(function(b){b.onclick=function(){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true")}});
+  $("#bSave").onclick=function(){guardarFicha(m,novo)};
+  if(!novo){
+    $("#bCam").onclick=function(){fotoPara=m.id;$("#fCam").click()};
+    $("#bGal").onclick=function(){fotoPara=m.id;$("#fFoto").click()};
+    $$("[data-rmfoto]").forEach(function(b){b.onclick=function(){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Remover?";return}
+      prog("A remover…");call("removerFoto",S.pin,m.id,b.dataset.rmfoto,S.name).then(function(r){prog("");m.photo=r.photo;abrirFicha(m.id,true);render()}).catch(erro)}});
+    $("#bPdf").onclick=function(){pdfPara=m.id;$("#fPdf").click()};
+    $("#bLnk").onclick=function(){var u=prompt("Link do folheto (Infomed, site do laboratório ou Drive):",m.leaflet||"");if(u==null)return;u=u.trim();if(u&&!/^https?:/.test(u)){toast("O link tem de começar por http");return}
+      prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{leaflet:u},u?"Link do folheto":"Folheto removido",S.name).then(function(d){prog("");upd(d)}).catch(erro)};
+    $("#bInfo").addEventListener("click",function(){try{navigator.clipboard.writeText(m.name)}catch(e){}});
+    if($("#bBuy"))$("#bBuy").onclick=function(){paraCompras(m)};
+    if($("#bBin"))$("#bBin").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas? Fica no histórico";return}
+      prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{status:"Deitado fora",qty:0},"Deitado fora",S.name).then(function(d){prog("");fecharFicha();upd(d);toast("Marcado como deitado fora.")}).catch(erro)};
+  }
+  if(novo)setTimeout(function(){$("#fName").focus()},50);
+}
+function fecharFicha(){S.open=null;$("#sheetHost").innerHTML=""}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("#lb").hidden)$("#lb").hidden=true;else fecharFicha()}});
+function guardarFicha(m,novo){
+  var v=function(id){var el=$(id);return el?el.value.trim():undefined};
+  var doc={name:v("#fName"),active:v("#fActive"),dose:v("#fDose"),form:v("#fForm"),cat:v("#fCat"),
+    who:$$("#fWho [aria-pressed=true]").map(function(b){return b.dataset.p}).join(", "),
+    qty:v("#fQty"),unit:v("#fUnit"),min:v("#fMin"),loc:v("#fLoc"),exp:v("#fExp"),opened:v("#fOpened"),afterOpen:v("#fAfter"),notes:v("#fNotes")};
+  if(!novo)doc.status=v("#fStatus");
+  if(!doc.name){toast("Falta o nome.");$("#fName").focus();return}
+  if(!novo){var mud=[];Object.keys(doc).forEach(function(k){if(String(doc[k]==null?"":doc[k])!==String(m[k]==null?"":m[k]))mud.push(k)});
+    if(!mud.length){toast("Não há nada para guardar.");return}
+    var patch={};mud.forEach(function(k){patch[k]=doc[k]});
+    var nomes={name:"nome",active:"substância",dose:"dosagem",form:"forma",cat:"categoria",who:"para quem",qty:"quantidade",unit:"unidade",min:"mínimo",loc:"local",exp:"validade",opened:"abertura",afterOpen:"dias após abrir",notes:"notas",status:"estado"};
+    prog("A guardar…");$("#bSave").disabled=true;
+    call("guardarMedicamento",S.pin,m.id,patch,"Alterado: "+mud.map(function(k){return nomes[k]}).join(", "),S.name).then(function(d){prog("");toast("Guardado.");upd(d)}).catch(function(e){$("#bSave").disabled=false;erro(e)});
+  }else{
+    prog("A guardar…");$("#bSave").disabled=true;
+    call("novoMedicamento",S.pin,doc,S.name).then(function(r){prog("");S.d=r.data;render();abrirFicha(r.id,true);toast("Guardado. Agora podes juntar uma fotografia da caixa.")}).catch(function(e){$("#bSave").disabled=false;erro(e)});
+  }
+}
+
+/* ---------- fotografias ---------- */
+function reduzir(file,max,q){return new Promise(function(res,rej){var u=URL.createObjectURL(file),img=new Image();img.onload=function(){var s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};img.onerror=function(){URL.revokeObjectURL(u);rej(new Error("Não consegui ler a imagem."))};img.src=u})}
+function quadrado(file,lado){return new Promise(function(res,rej){var u=URL.createObjectURL(file),img=new Image();img.onload=function(){var m=Math.min(img.width,img.height),c=document.createElement("canvas");c.width=c.height=lado;c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,lado,lado);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};img.onerror=rej;img.src=u})}
+function carregarFotos(files){
+  var id=fotoPara;fotoPara=null;if(!id||!files.length)return;var lst=Array.prototype.slice.call(files),i=0;
+  (function prox(){if(i>=lst.length){prog("");toast("Fotografia guardada.");return}
+    var f=lst[i++];prog("A enviar fotografia "+i+" de "+lst.length+"…");
+    Promise.all([reduzir(f,1600,.85),quadrado(f,240)]).then(function(r){S.fotosPend=r[1];return call("adicionarFoto",S.pin,id,r[0],r[1],S.name)}).then(function(r){
+      var m=med(id);m.photo=r.photo;var ult=r.photo.split(",").pop().split(":");S.fotos[ult[1]]=S.fotosPend;guardaCache(ult[1],S.fotosPend);render();if(S.open===id)abrirFicha(id,true);prox()}).catch(erro)})();
+}
+$("#fFoto").onchange=function(){carregarFotos(this.files);this.value=""};
+$("#fCam").onchange=function(){carregarFotos(this.files);this.value=""};
+$("#fPdf").onchange=function(){var f=this.files[0],id=pdfPara;this.value="";pdfPara=null;if(!f||!id)return;
+  if(f.size>15e6){toast("O PDF tem mais de 15 MB. Usa antes o link do Infomed.");return}
+  var r=new FileReader();r.onload=function(){prog("A carregar o folheto…");call("carregarFolheto",S.pin,id,r.result,f.name,S.name).then(function(d){prog("");toast("Folheto guardado.");upd(d)}).catch(erro)};r.readAsDataURL(f)};
+
+var CACHE="fc-fotos-v1";
+function chaveC(id){return "https:\/\/fotos.farmacia.local\/"+id}
+function guardaCache(id,url){try{caches.open(CACHE).then(function(c){c.put(chaveC(id),new Response(url))}).catch(function(){})}catch(e){}}
+function leCache(id){try{return caches.open(CACHE).then(function(c){return c.match(chaveC(id))}).then(function(r){return r?r.text():null}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+var aPedir=false;
+function carregarMinis(){
+  var falta=$$("[data-mini]").map(function(b){return b.dataset.mini}).filter(function(id,i,a){return !S.fotos[id]&&a.indexOf(id)===i});
+  if(!falta.length||aPedir)return;aPedir=true;
+  Promise.all(falta.map(function(id){return leCache(id).then(function(u){if(u)S.fotos[id]=u;return u?null:id})})).then(function(r){
+    var pedir=r.filter(Boolean);pintarMinis();
+    if(!pedir.length){aPedir=false;return}
+    var lotes=[];for(var i=0;i<pedir.length;i+=30)lotes.push(pedir.slice(i,i+30));
+    return lotes.reduce(function(p,l){return p.then(function(){return call("verFotos",S.pin,l).then(function(o){Object.keys(o).forEach(function(k){S.fotos[k]=o[k];guardaCache(k,o[k])});pintarMinis()})})},Promise.resolve()).then(function(){aPedir=false},function(){aPedir=false});
+  });
+}
+function pintarMinis(){$$("[data-mini]").forEach(function(b){var s=S.fotos[b.dataset.mini];if(s&&!b.querySelector("img"))b.innerHTML='<img alt="" src="'+s+'">'})}
+function verFoto(id){var lb=$("#lb"),im=$("#lbImg");lb.hidden=false;im.removeAttribute("src");
+  if(S.fotos[id]){im.src=S.fotos[id];return}
+  leCache(id).then(function(u){if(u){S.fotos[id]=u;im.src=u;return}prog("A abrir…");return call("verFotos",S.pin,[id]).then(function(o){prog("");if(o[id]){S.fotos[id]=o[id];guardaCache(id,o[id]);im.src=o[id]}})}).catch(erro)}
+$("#lbX").onclick=function(){$("#lb").hidden=true};$("#lb").addEventListener("click",function(e){if(e.target.id==="lb")$("#lb").hidden=true});
+
+/* ---------- compras ---------- */
+function paraCompras(m){
+  var q=prompt("Quantas "+(m.unit||"unidades")+" comprar?","1");if(q==null)return;
+  prog("A juntar…");call("juntarCompra",S.pin,{name:m.name+(m.dose?" "+m.dose:""),qty:q.trim()+(m.unit?" "+m.unit:""),who:m.who,med:m.id},S.name).then(function(d){prog("");toast("Na lista de compras.");upd(d)}).catch(erro)
+}
+function vCompras(){
+  var C=S.d.compras,sug=S.d.meds.filter(function(m){return emFalta(m)&&!naLista(m.id)});
+  var h='<h2 class="pt">Lista de compras</h2><p class="intro">A mesma lista para os dois. O que se compra sai daqui e, se for de um medicamento da farmácia, soma ao stock.</p>';
+  h+=C.length?'<div class="list">'+C.map(function(c){return '<div class="row"><div class="main" style="cursor:default"><span class="nm">'+esc(c.name)+(c.qty?' <small>· '+esc(c.qty)+'</small>':"")+'</span><span class="sub">'+pessoasDe(c).map(function(p){return '<span class="pill ok">'+esc(p)+'</span>'}).join("")+(c.notes?esc(c.notes)+" · ":"")+'pedido por '+esc(c.by)+'</span></div><button class="primary" data-ok="'+esc(c.id)+'">Comprado</button><button class="link" data-rm="'+esc(c.id)+'" aria-label="Tirar da lista">Tirar</button></div>'}).join("")+'</div>'+
+    '<div class="actions" style="margin-top:12px"><button id="bShare"><svg class="i"><use href="#i-share"/></svg> Enviar a lista</button></div>'
+    :'<div class="empty"><strong>Lista vazia</strong>Nada para comprar. Óptimo.</div>';
+  h+='<div class="sech">Outra coisa</div><div class="list" style="padding:12px"><div class="form"><label class="full">O quê<input id="cName" placeholder="ex. soro fisiológico em ampolas"></label><label>Quantidade<input id="cQty" placeholder="ex. 2 caixas"></label><label>Notas<input id="cNotes" placeholder="opcional"></label></div><div class="actions end" style="margin-top:10px"><button class="primary" id="cAdd">Juntar à lista</button></div></div>';
+  if(sug.length)h+='<div class="sech">Em falta na farmácia</div><div class="list">'+sug.map(function(m){return '<div class="row"><button class="main" data-ficha="'+esc(m.id)+'"><span class="nm">'+esc(m.name)+(m.dose?' <small>'+esc(m.dose)+'</small>':"")+'</span><span class="sub">'+(m.status==="Acabou"?"Acabou":"Restam "+esc(m.qty)+" "+esc(m.unit||""))+'</span></button><button data-sug="'+esc(m.id)+'">Juntar</button></div>'}).join("")+'</div>';
+  $("#view").innerHTML=h;
+  $$("[data-ok]").forEach(function(b){b.onclick=function(){var c=C.filter(function(x){return x.id===b.dataset.ok})[0],q="";
+    if(c.med&&med(c.med)){var mm=med(c.med);q=prompt("Quantas "+(mm.unit||"unidades")+" de "+mm.name+" trouxeste? Somo ao stock.",String(parseFloat(c.qty)||1));if(q==null)return}
+    prog("A guardar…");call("marcarComprado",S.pin,c.id,q,S.name).then(function(d){prog("");upd(d);if(c.med&&q){toast("Somado ao stock. Confirma a validade da caixa nova.",4000);abrirFicha(c.med)}}).catch(erro)}});
+  $$("[data-rm]").forEach(function(b){b.onclick=function(){prog("A tirar…");call("tirarCompra",S.pin,b.dataset.rm,S.name).then(function(d){prog("");upd(d)}).catch(erro)}});
+  $$("[data-sug]").forEach(function(b){b.onclick=function(){paraCompras(med(b.dataset.sug))}});
+  $("#cAdd").onclick=function(){var n=$("#cName").value.trim();if(!n){toast("Escreve o que é preciso.");return}
+    prog("A juntar…");call("juntarCompra",S.pin,{name:n,qty:$("#cQty").value.trim(),notes:$("#cNotes").value.trim()},S.name).then(function(d){prog("");upd(d)}).catch(erro)};
+  if($("#bShare"))$("#bShare").onclick=partilharLista;
+}
+function partilharLista(){
+  var t="Farmácia, a comprar:\n"+S.d.compras.map(function(c){return "- "+c.name+(c.qty?" ("+c.qty+")":"")+(c.notes?", "+c.notes:"")}).join("\n");
+  pedirTopo({type:"fc-share",text:t}).then(function(r){if(r&&r.ok)return;copiar(t)}).catch(function(){copiar(t)});
+}
+function copiar(t){try{navigator.clipboard.writeText(t).then(function(){toast("Lista copiada. Cola-a no WhatsApp.")},function(){prompt("Copia a lista:",t)})}catch(e){prompt("Copia a lista:",t)}}
+var pedidos={},nPed=0;
+function pedirTopo(msg){return new Promise(function(res,rej){var id=++nPed;msg.id=id;
+  var p={res:res,t:setTimeout(function(){delete pedidos[id];rej(new Error("sem resposta"))},2500)};pedidos[id]=p;
+  try{window.top.postMessage(msg,"https:\/\/rcruzdecarvalho.github.io")}catch(e){clearTimeout(p.t);delete pedidos[id];rej(e)}})}
+addEventListener("message",function(e){var d=e.data||{},p=pedidos[d.id];if(d.type!=="fc-share-r"||!p)return;clearTimeout(p.t);if(d.done){delete pedidos[d.id];p.res(d)}});
+
+/* ---------- histórico ---------- */
+function vHist(){
+  var H=S.d.hist,nm={};S.d.meds.forEach(function(m){nm[m.id]=m.name});
+  $("#view").innerHTML='<h2 class="pt">Histórico</h2><p class="intro">As últimas 300 alterações, de quem e quando.</p>'+(H.length?'<div class="list hist">'+H.map(function(x){var d=new Date(x.at);return '<div><time>'+fmtD(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+'</time><b>'+esc(nm[x.id]||x.id)+'</b><span>'+esc(x.txt)+'</span><em>'+esc(x.by)+'</em></div>'}).join("")+'</div>':'<div class="empty"><strong>Ainda sem histórico</strong></div>');
+}
+
+/* ---------- definições ---------- */
+function vDefs(){
+  var D=S.d.defs,ta=function(id,l,v,h){return '<label class="full">'+l+'<textarea id="'+id+'" rows="4">'+esc(v.join("\n"))+'</textarea>'+(h?'<span class="hint">'+h+'</span>':"")+'</label>'};
+  $("#view").innerHTML='<h2 class="pt">Definições</h2><p class="intro">Uma linha por item. Mudar um nome aqui não muda os medicamentos que já o têm.</p>'+
+  '<div class="list" style="padding:14px"><div class="form">'+ta("dP","Pessoas da casa",D.pessoas)+ta("dC","Categorias",D.categorias)+ta("dL","Locais",D.locais)+ta("dF","Formas",D.formas)+
+  '<label>Avisar quantos dias antes do fim da validade<input id="dD" type="number" min="1" max="365" value="'+esc(D.diasAviso)+'"></label>'+
+  '<label>Emails para o aviso semanal<input id="dE" value="'+esc(D.emails)+'" placeholder="separados por vírgulas"><span class="hint">Vazio = só o dono da folha.</span></label></div>'+
+  '<div class="actions end" style="margin-top:12px"><button class="primary" id="dSave">Guardar definições</button></div></div>'+
+  '<div class="sech">Email semanal</div><div class="list" style="padding:14px;display:flex;flex-direction:column;gap:10px"><div class="set"><span>Às segundas, às 8h, com o que está fora de prazo, a expirar e em falta. Se não houver nada, não manda.</span><button id="dMail" class="'+(D.emailSemanal?"":"primary")+'">'+(D.emailSemanal?"Desligar":"Ligar")+'</button></div><div class="actions"><button id="dTest">Mandar um agora, para ver</button></div></div>'+
+  '<div class="sech">Código da casa</div><div class="list" style="padding:14px"><div class="form"><label>Código novo<input id="dN1" type="password" autocomplete="new-password"></label><label>Repete<input id="dN2" type="password" autocomplete="new-password"></label></div><div class="actions end" style="margin-top:10px"><button id="dCod">Mudar código</button></div><p class="hint">Quem já entrou noutro telemóvel tem de voltar a escrever o código.</p></div>'+
+  '<div class="sech">Dados</div><div class="actions"><a class="link" href="'+esc(S.d.folha)+'" target="_blank" rel="noopener">Abrir a folha</a><a class="link" href="'+esc(S.d.pasta)+'" target="_blank" rel="noopener">Pasta no Drive</a></div>'+
+  '<p class="ver">Farmácia de Casa '+esc(VERSAO)+'</p>';
+  var linhas=function(id){return $(id).value.split("\n").map(function(x){return x.trim()}).filter(Boolean)};
+  $("#dSave").onclick=function(){var dias=$("#dD").value;prog("A guardar…");call("guardarDefinicoes",S.pin,{pessoas:linhas("#dP"),categorias:linhas("#dC"),locais:linhas("#dL"),formas:linhas("#dF"),diasAviso:dias,emails:$("#dE").value},S.name).then(function(d){prog("");toast("Guardado.");upd(d)}).catch(erro)};
+  $("#dMail").onclick=function(){prog("A guardar…");call("emailSemanal",S.pin,!D.emailSemanal,S.name).then(function(d){prog("");toast(d.defs.emailSemanal?"Email semanal ligado.":"Email semanal desligado.");upd(d)}).catch(erro)};
+  $("#dTest").onclick=function(){prog("A mandar…");call("emailTeste",S.pin,S.name).then(function(r){prog("");toast("Mandado para "+r.para+".",4000)}).catch(erro)};
+  $("#dCod").onclick=function(){var a=$("#dN1").value.trim(),b=$("#dN2").value.trim();if(a.length<4){toast("Pelo menos 4 caracteres.");return}if(a!==b){toast("Os dois não são iguais.");return}
+    call("mudarCodigo",S.pin,a,S.name).then(function(){S.pin=a;guardaLS("fc-pin",a);$("#dN1").value=$("#dN2").value="";toast("Código mudado.")}).catch(erro)};
+}
+
+arranque();
+</script>
+</body></html>
