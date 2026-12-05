@@ -117,7 +117,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .shd h2{margin:0;font-size:21px;line-height:1.25}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form .full{grid-column:1/-1}
-@media (max-width:520px){.form{grid-template-columns:1fr}}
+@media (max-width:520px){.form{grid-template-columns:1fr 1fr}.form>label{grid-column:1/-1}.form>label.half{grid-column:auto}}
 .checks{display:flex;flex-wrap:wrap;gap:6px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions.end{justify-content:flex-end}
@@ -400,8 +400,8 @@ function abrirFicha(id,refresh){
     '<label>Forma<select id="fForm">'+opt(D.formas,m.form)+'</select></label>'+
     '<label>Categoria<select id="fCat">'+opt(D.categorias,m.cat)+'</select></label>'+
     '<label class="full">Para quem<div class="checks" id="fWho">'+D.pessoas.map(function(p){return '<button type="button" class="chip" data-p="'+esc(p)+'" aria-pressed="'+(quem.indexOf(p)>=0)+'">'+esc(p)+'</button>'}).join("")+'</div></label>'+
-    '<label>Quantidade<input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="'+(m.qty==null?"":esc(m.qty))+'"></label>'+
-    '<label>Unidade<input id="fUnit" value="'+esc(m.unit)+'" placeholder="caixas, comprimidos, frascos" list="lUnit"></label>'+
+    '<label class="half">Quantidade<input id="fQty" type="number" inputmode="decimal" min="0" step="any" value="'+(m.qty==null?"":esc(m.qty))+'"></label>'+
+    '<label class="half">Unidade<select id="fUnit">'+opt(D.unidades||[],m.unit)+'</select></label>'+
     '<label>Avisar quando houver só<input id="fMin" type="number" inputmode="decimal" min="0" step="any" value="'+(m.min==null?"":esc(m.min))+'" placeholder="vazio = não avisar"></label>'+
     '<label>Local<select id="fLoc">'+opt(D.locais,m.loc)+'</select></label>'+
     '<label>Validade da caixa<input id="fExp" type="month" value="'+esc(String(m.exp||"").slice(0,7))+'"></label>'+
@@ -409,7 +409,7 @@ function abrirFicha(id,refresh){
     '<label class="full">Dura quantos dias depois de aberto<input id="fAfter" type="number" inputmode="numeric" min="0" value="'+(m.afterOpen==null?"":esc(m.afterOpen))+'" placeholder="ex. 14 para muitos xaropes de antibiótico, ver o folheto"></label>'+
     '<label class="full">Notas<textarea id="fNotes" placeholder="ex. dose receitada pela pediatra, guardar no frigorífico">'+esc(m.notes)+'</textarea></label>'+
     (novo?"":'<label>Estado<select id="fStatus">'+["Em casa","Acabou","Deitado fora"].map(function(x){return '<option'+(x===m.status?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>')+
-   '</div><datalist id="lUnit"><option>caixas</option><option>comprimidos</option><option>frascos</option><option>saquetas</option><option>embalagens</option><option>unidades</option></datalist>'+
+   '</div>'+
    '<div class="actions end"><button class="primary" id="bSave">'+(novo?"Guardar medicamento":"Guardar alterações")+'</button></div>'+
    (novo?"":'<div class="box"><h3>Folheto informativo</h3>'+folheto+
      '<div class="actions"><button id="bPdf">Carregar PDF</button><button id="bLnk">Colar link</button><a class="link" href="'+INFOMED+'" target="_blank" rel="noopener" id="bInfo" style="align-self:center">Procurar no Infomed</a></div>'+
@@ -569,7 +569,7 @@ function vHist(){
 function vDefs(){
   var D=S.d.defs,ta=function(id,l,v,h){return '<label class="full">'+l+'<textarea id="'+id+'" rows="4">'+esc(v.join("\n"))+'</textarea>'+(h?'<span class="hint">'+h+'</span>':"")+'</label>'};
   $("#view").innerHTML='<h2 class="pt">Definições</h2><p class="intro">Uma linha por item. Mudar um nome aqui não muda os medicamentos que já o têm.</p>'+
-  '<div class="list" style="padding:14px"><div class="form">'+ta("dP","Pessoas da casa",D.pessoas)+ta("dC","Categorias",D.categorias)+ta("dL","Locais",D.locais)+ta("dF","Formas",D.formas)+
+  '<div class="list" style="padding:14px"><div class="form">'+ta("dP","Pessoas da casa",D.pessoas)+ta("dC","Categorias",D.categorias)+ta("dL","Locais",D.locais)+ta("dF","Formas",D.formas)+ta("dU","Unidades",D.unidades||[])+
   '<label>Avisar quantos dias antes do fim da validade<input id="dD" type="number" min="1" max="365" value="'+esc(D.diasAviso)+'"></label>'+
   '<label>Emails para o aviso semanal<input id="dE" value="'+esc(D.emails)+'" placeholder="separados por vírgulas"><span class="hint">Vazio = só o dono da folha.</span></label></div>'+
   '<div class="actions end" style="margin-top:12px"><button class="primary" id="dSave">Guardar definições</button></div></div>'+
@@ -578,7 +578,7 @@ function vDefs(){
   '<div class="sech">Dados</div><div class="actions"><a class="link" href="'+esc(S.d.folha)+'" target="_blank" rel="noopener">Abrir a folha</a><a class="link" href="'+esc(S.d.pasta)+'" target="_blank" rel="noopener">Pasta no Drive</a></div>'+
   '<p class="ver">Farmácia de Casa '+esc(VERSAO)+'</p>';
   var linhas=function(id){return $(id).value.split("\n").map(function(x){return x.trim()}).filter(Boolean)};
-  $("#dSave").onclick=function(){var dias=$("#dD").value;prog("A guardar…");call("guardarDefinicoes",S.pin,{pessoas:linhas("#dP"),categorias:linhas("#dC"),locais:linhas("#dL"),formas:linhas("#dF"),diasAviso:dias,emails:$("#dE").value},S.name).then(function(d){prog("");toast("Guardado.");upd(d)}).catch(erro)};
+  $("#dSave").onclick=function(){var dias=$("#dD").value;prog("A guardar…");call("guardarDefinicoes",S.pin,{pessoas:linhas("#dP"),categorias:linhas("#dC"),locais:linhas("#dL"),formas:linhas("#dF"),unidades:linhas("#dU"),diasAviso:dias,emails:$("#dE").value},S.name).then(function(d){prog("");toast("Guardado.");upd(d)}).catch(erro)};
   $("#dMail").onclick=function(){prog("A guardar…");call("emailSemanal",S.pin,!D.emailSemanal,S.name).then(function(d){prog("");toast(d.defs.emailSemanal?"Email semanal ligado.":"Email semanal desligado.");upd(d)}).catch(erro)};
   $("#dTest").onclick=function(){prog("A mandar…");call("emailTeste",S.pin,S.name).then(function(r){prog("");toast("Mandado para "+r.para+".",4000)}).catch(erro)};
   $("#dCod").onclick=function(){var a=$("#dN1").value.trim(),b=$("#dN2").value.trim();if(a.length<4){toast("Pelo menos 4 caracteres.");return}if(a!==b){toast("Os dois não são iguais.");return}

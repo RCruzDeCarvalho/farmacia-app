@@ -31,6 +31,7 @@ const DEF_INICIAIS = {
     'Olhos, ouvidos e boca, Vitaminas e suplementos, Medicação habitual, Material (termómetro, seringas…), Outros',
   locais: 'Armário da farmácia, Frigorífico, Mala de viagem, Carro',
   formas: 'Comprimidos, Cápsulas, Xarope, Gotas, Saquetas, Pomada ou creme, Spray, Supositórios, Ampolas, Material, Outra',
+  unidades: 'caixas, comprimidos, cápsulas, saquetas, frascos, embalagens, ampolas, tubos, unidades',
   diasAviso: '60',
   emails: ''
 };
@@ -196,6 +197,7 @@ function lerDefinicoes_(ss) {
     categorias: lista(d.categorias, /\s*\|\s*/),
     locais: lista(d.locais, /\s*,\s*/),
     formas: lista(d.formas, /\s*,\s*/),
+    unidades: lista(d.unidades, /\s*,\s*/),
     diasAviso: num_(d.diasAviso) || 60,
     emails: d.emails || '',
     emailSemanal: ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'avisoSemanal')
@@ -497,6 +499,7 @@ function guardarDefinicoes(pin, d, quem) {
     categorias: lim(d.categorias).join(' | '),
     locais: lim(d.locais).join(', '),
     formas: lim(d.formas).join(', '),
+    unidades: lim(d.unidades).join(', '),
     diasAviso: String(Math.max(1, Math.min(365, parseInt(d.diasAviso, 10) || 60))),
     emails: String(d.emails || '').split(/[\s,;]+/).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)).join(', ')
   };
