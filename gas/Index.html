@@ -111,10 +111,12 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 
 /* ficha */
 .scrim{position:fixed;inset:0;background:rgba(8,14,12,.45);z-index:20}
-.sheet{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--surface);z-index:21;overflow-y:auto;padding:16px 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--surface);z-index:21;overflow-y:auto;padding:0 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:entra .24s var(--dec)}@keyframes entra{from{transform:translateX(28px);opacity:.4}}}
-.shd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.shd h2{margin:0;font-size:21px;line-height:1.25}
+.shd{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -18px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
+.shd h2{margin:0;font-size:20px;line-height:1.25;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ib{width:44px;height:44px;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib svg{width:24px;height:24px}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form .full{grid-column:1/-1}
 @media (max-width:520px){.form{grid-template-columns:1fr 1fr}.form>label{grid-column:1/-1}.form>label.half{grid-column:auto}}
@@ -189,6 +191,8 @@ h2.pt{font-size:22px;margin:4px 0 4px}
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
 </svg>
 
@@ -422,7 +426,7 @@ function abrirFicha(id,refresh){
   else if(!novo&&sv==="quase")aviso='<div class="banner">Expira a '+esc(fmtExp(m))+'.</div>';
   var folheto=m.leaflet?'<a class="link" href="'+esc(m.leaflet)+'" target="_blank" rel="noopener">Abrir o folheto</a>':'<span class="hint">Ainda sem folheto.</span>';
   host.innerHTML='<div class="scrim" id="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Ficha do medicamento">'+
-   '<div class="shd"><h2>'+(novo?"Novo medicamento":esc(m.name))+'</h2><button id="shX">Fechar</button></div>'+aviso+gal+
+   '<div class="shd"><h2>'+(novo?"Novo medicamento":esc(m.name))+'</h2><button class="ib primary" id="bSave" aria-label="'+(novo?"Guardar medicamento":"Guardar alterações")+'" title="'+(novo?"Guardar medicamento":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+aviso+gal+
    '<div class="form">'+
     '<label class="full">Nome<input id="fName" value="'+esc(m.name)+'" placeholder="ex. Ben-u-ron" required></label>'+
     '<label>Substância activa<input id="fActive" value="'+esc(m.active)+'" placeholder="ex. paracetamol"></label>'+
@@ -440,7 +444,6 @@ function abrirFicha(id,refresh){
     '<label class="full">Notas<textarea id="fNotes" placeholder="ex. dose receitada pela pediatra, guardar no frigorífico">'+esc(m.notes)+'</textarea></label>'+
     (novo?"":'<label>Estado<select id="fStatus">'+["Em casa","Acabou","Deitado fora"].map(function(x){return '<option'+(x===m.status?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>')+
    '</div>'+
-   '<div class="actions end"><button class="primary" id="bSave">'+(novo?"Guardar medicamento":"Guardar alterações")+'</button></div>'+
    (novo?"":'<div class="box"><h3>Folheto informativo</h3>'+folheto+
      '<div class="actions"><button id="bPdf">Carregar PDF</button><button id="bLnk">Colar link</button><a class="link" href="'+INFOMED+'" target="_blank" rel="noopener" id="bInfo" style="align-self:center">Procurar no Infomed</a></div>'+
      '<p class="hint">No Infomed procura pelo nome, abre a ficha e usa o Folheto Informativo. O nome vai para a área de transferência quando tocas em Procurar.</p></div>'+
@@ -667,7 +670,7 @@ function linkAgenda(c){if(!dataDe(c.date))return "";var d=c.date.replace(/-/g,""
 function fichaConsulta(id){
   var c=id?S.d.consultas.filter(function(x){return x.id===id})[0]:{who:S.sp||"",status:"Marcada"};if(id&&!c)return fecharFicha();
   var novo=!id,ag=novo?"":linkAgenda(c);
-  folha('<div class="shd"><h2>'+(novo?"Nova consulta":esc(c.what||"Consulta"))+'</h2><button id="shX">Fechar</button></div>'+
+  folha('<div class="shd"><h2>'+(novo?"Nova consulta":esc(c.what||"Consulta"))+'</h2><button class="ib primary" id="kSave" aria-label="'+(novo?"Marcar consulta":"Guardar alterações")+'" title="'+(novo?"Marcar consulta":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
    '<div class="form"><label class="full">Pessoa'+selPessoa("kWho",c.who)+'</label>'+
    '<label class="half">Dia<input id="kDate" type="date" value="'+esc(c.date)+'"></label><label class="half">Hora<input id="kTime" type="time" value="'+esc(c.time)+'"></label>'+
    '<label class="full">Especialidade ou médico<input id="kWhat" list="lWhat" value="'+esc(c.what)+'" placeholder="ex. Pediatria, Dra. Ana"></label>'+
@@ -675,7 +678,6 @@ function fichaConsulta(id){
    '<label class="full">Notas<textarea id="kNotes" placeholder="ex. levar o boletim de vacinas, perguntas a fazer">'+esc(c.notes)+'</textarea></label>'+
    (novo?"":'<label class="full">Estado<select id="kStatus">'+["Marcada","Feita","Desmarcada"].map(function(x){return '<option'+(x===c.status?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>')+
    '</div><datalist id="lWhat">'+lista2("consultas","what").map(function(v){return '<option value="'+esc(v)+'">'}).join("")+'</datalist><datalist id="lPlace">'+lista2("consultas","place").map(function(v){return '<option value="'+esc(v)+'">'}).join("")+'</datalist>'+
-   '<div class="actions end"><button class="primary" id="kSave">'+(novo?"Marcar consulta":"Guardar alterações")+'</button></div>'+
    (novo?"":'<div class="box"><h3>Agenda</h3>'+(ag?'<a class="link" href="'+ag+'" target="_blank" rel="noopener">Pôr na agenda do Google</a><p class="hint">Abre o Google Calendar já preenchido. Só tens de guardar.</p>':'<p class="hint">Põe o dia para poderes juntar à agenda.</p>')+'</div>'+
     '<div class="actions"><button class="danger" id="kDel">Apagar consulta</button></div>'),"Consulta");
   $("#kSave").onclick=function(){var v=function(s){var e=$(s);return e?e.value.trim():undefined};
@@ -694,7 +696,7 @@ function fichaDoc(id){
   if(novo)fl=docNovos.length?docNovos.map(function(f,i){return '<span class="pdfchip">'+esc(f.name)+'</span>'}).join(""):"";
   else fl=im.map(function(e){var src=S.fotos[e[1]];return '<div class="fwrap"><button class="th has" style="width:84px;height:84px" data-verfoto="'+esc(e[0])+'" data-mini="'+esc(e[1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</button><button class="gx" data-rmdoc="i:'+esc(e[0])+':'+esc(e[1])+'" aria-label="Remover">×</button></div>'}).join("")+
      pd.map(function(p,i){return '<div class="fwrap"><button class="pdfchip" data-pdf="'+esc(p)+'"><svg class="i"><use href="#i-doc"/></svg> PDF '+(i+1)+'</button><button class="gx" data-rmdoc="p:'+esc(p)+'" aria-label="Remover">×</button></div>'}).join("");
-  folha('<div class="shd"><h2>'+(novo?"Novo documento":esc(x.title||x.type||"Documento"))+'</h2><button id="shX">Fechar</button></div>'+
+  folha('<div class="shd"><h2>'+(novo?"Novo documento":esc(x.title||x.type||"Documento"))+'</h2><button class="ib primary" id="xSave" aria-label="'+(novo?"Guardar documento":"Guardar alterações")+'" title="'+(novo?"Guardar documento":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
    '<div class="box"><h3>Ficheiros</h3><div class="files" id="dFiles">'+(fl||'<span class="hint">'+(novo?"Escolhe já os ficheiros. Vão quando guardares.":"Sem ficheiros.")+'</span>')+'</div>'+
    '<div class="actions"><button id="bdCam"><svg class="i"><use href="#i-cam"/></svg> Fotografia</button><button id="bdImg">Imagens ou printscreens</button><button id="bdPdf">PDF</button></div></div>'+
    '<div class="form"><label class="half">Pessoa'+selPessoa("xWho",x.who)+'</label><label class="half">Tipo<select id="xType">'+opt(S.d.defs.tiposDoc||[],x.type)+'</select></label>'+
@@ -702,7 +704,6 @@ function fichaDoc(id){
    '<label class="half">Data<input id="xDate" type="date" value="'+esc(x.date)+'"></label><label class="half">Válida até<input id="xUntil" type="date" value="'+esc(x.until)+'"></label>'+
    '<label class="full">Notas<textarea id="xNotes" placeholder="ex. código de acesso e de opção da receita, resultado, quem pediu">'+esc(x.notes)+'</textarea></label></div>'+
    '<p class="hint">A Válida até é opcional. Nas receitas, avisa no Início e no email quando faltarem 15 dias.</p>'+
-   '<div class="actions end"><button class="primary" id="xSave">'+(novo?"Guardar documento":"Guardar alterações")+'</button></div>'+
    (novo?"":'<div class="actions"><button class="danger" id="xDel">Apagar documento</button></div><p class="hint">'+esc(x.id)+(x.updatedAt?" · alterado a "+esc(x.updatedAt)+(x.updatedBy?" por "+esc(x.updatedBy):""):"")+'</p>'),"Documento");
   $("#bdCam").onclick=function(){$("#dCam").click()};$("#bdImg").onclick=function(){$("#dImg").click()};$("#bdPdf").onclick=function(){$("#dPdf").click()};
   $$("[data-pdf]").forEach(function(b){b.onclick=function(){abrirPdf(b.dataset.pdf,(x.title||x.type||"documento")+".pdf")}});
