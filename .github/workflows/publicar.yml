@@ -122,6 +122,22 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Só sai APK novo quando a parte Android muda. Assim a app só pede para actualizar quando é preciso.
+      - name: A parte Android mudou?
+        id: mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ANT=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name 2>/dev/null || true)
+          if [ -n "$ANT" ] && git rev-parse -q --verify "refs/tags/$ANT" >/dev/null && git diff --quiet "$ANT" HEAD -- android/; then
+            echo "Sem mudanças em android/ desde $ANT. Não há APK novo."
+            echo "sim=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "sim=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Número da versão
         run: |
@@ -130,19 +146,23 @@ jobs:
           echo "VERSAO_CODIGO=$K" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
+        if: steps.mudou.outputs.sim == 'true'
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.mudou.outputs.sim == 'true'
         with:
           gradle-version: '8.9'
 
       - name: Compilar o APK
+        if: steps.mudou.outputs.sim == 'true'
         working-directory: android
         run: gradle --no-daemon assembleRelease
 
       - name: Publicar o APK nas Releases
+        if: steps.mudou.outputs.sim == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

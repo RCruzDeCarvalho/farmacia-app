@@ -28,9 +28,11 @@ const COMPRA_COLS = [
 const DOC_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['type', 'Tipo'], ['title', 'Título'], ['date', 'Data'], ['until', 'Válida até'],
   ['notes', 'Notas'], ['files', 'Ficheiros'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por'],
-  ['rxNum', 'N.º da receita'], ['rxAccess', 'Código de acesso'], ['rxOption', 'Código de opção']
+  ['rxNum', 'N.º da receita'], ['rxAccess', 'Código de acesso'], ['rxOption', 'Código de opção'],
+  ['lines', 'Linhas da receita']
 ];
-const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption'];
+// "Linhas da receita" guarda em JSON um medicamento por linha: nome, descrição, posologia, quantidade, validade e encargos.
+const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption', 'lines'];
 const CONS_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['date', 'Data'], ['time', 'Hora'], ['what', 'Especialidade ou médico'], ['place', 'Local'],
   ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']

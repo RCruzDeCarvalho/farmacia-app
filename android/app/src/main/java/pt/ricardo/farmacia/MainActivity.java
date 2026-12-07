@@ -150,6 +150,66 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        verificarVersao();
+    }
+
+    /* ---------- versão nova do APK ---------- */
+    private long ultimaVerificacao = 0;
+    private boolean avisoAberto = false;
+
+    private static int[] partes(String v) {
+        String[] s = String.valueOf(v).replaceAll("[^0-9.]", "").split("\\.");
+        int[] r = new int[3];
+        for (int i = 0; i < Math.min(3, s.length); i++) try { r[i] = Integer.parseInt(s[i]); } catch (Exception e) { }
+        return r;
+    }
+
+    private static boolean maisNova(String a, String b) {
+        int[] x = partes(a), y = partes(b);
+        for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] > y[i];
+        return false;
+    }
+
+    /** Vê no GitHub se há um APK mais recente do que o instalado (no máximo de 6 em 6 horas). */
+    private void verificarVersao() {
+        long agora = System.currentTimeMillis();
+        if (avisoAberto || agora - ultimaVerificacao < 6 * 3600 * 1000L) return;
+        ultimaVerificacao = agora;
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(
+                        "https://api.github.com/repos/RCruzDeCarvalho/farmacia-app/releases/latest").openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                if (c.getResponseCode() != 200) return;
+                StringBuilder sb = new StringBuilder();
+                try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                    String l; while ((l = r.readLine()) != null) sb.append(l);
+                }
+                org.json.JSONObject j = new org.json.JSONObject(sb.toString());
+                String tag = j.optString("tag_name", "");
+                String apk = null;
+                org.json.JSONArray as = j.optJSONArray("assets");
+                if (as != null) for (int i = 0; i < as.length(); i++) {
+                    String u = as.getJSONObject(i).optString("browser_download_url", "");
+                    if (u.endsWith(".apk")) apk = u;
+                }
+                if (apk == null || !maisNova(tag, BuildConfig.VERSION_NAME)) return;
+                final String url = apk, nova = tag.replaceFirst("^v", "");
+                runOnUiThread(() -> {
+                    if (isFinishing() || avisoAberto) return;
+                    avisoAberto = true;
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Versão nova")
+                            .setMessage("Há uma versão nova da Farmácia de Casa (" + nova + "). Tens a " + BuildConfig.VERSION_NAME + ".\n\nO telemóvel vai descarregar o APK. Depois abre-o para instalar por cima.")
+                            .setPositiveButton("Actualizar", (d, w) -> abrirFora(Uri.parse(url)))
+                            .setNegativeButton("Agora não", null)
+                            .setOnDismissListener(d -> avisoAberto = false)
+                            .show();
+                });
+            } catch (Exception e) { }
+        }).start();
     }
 
     @Override
