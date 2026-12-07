@@ -714,7 +714,7 @@ function pdfsDoc(d){return String(d.files||"").split(",").filter(function(e){ret
 function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada";
   var meta=[c.time,S.sp?"":c.who,c.place].filter(Boolean).map(esc).join(" · ");
   var est=c.status==="Desmarcada"?' <span class="pill bad">Desmarcada</span>':"";
-  var kd=c.kind&&c.kind!=="Consulta"&&c.what?' <span class="pill'+(/urg/i.test(c.kind)?" warn":"")+'">'+esc(c.kind)+'</span>':"";
+  var kd=c.kind&&c.kind!=="Consulta"&&c.what?' <span class="pill'+(/urg/i.test(c.kind)?" warn":/cirurg|bloco/i.test(c.kind)?" on":"")+'">'+esc(c.kind)+'</span>':"";
   return '<button class="drow" data-cons="'+esc(c.id)+'"><span class="dia'+(past?" past":"")+'">'+(d?'<b>'+d.getDate()+'</b><span>'+MESES[d.getMonth()]+'</span>':'<span>sem data</span>')+'</span><span><span class="nm">'+esc(c.what||c.kind||"Consulta")+kd+est+'</span><br><span class="dmeta">'+meta+'</span></span><span></span></button>'}
 /* Vacinas como no boletim do SNS: uma linha por vacina, com as datas em etiquetas. */
 function estVac(v){var h=hoje();if(v.status==="Administrada")return "ok";if(v.status==="Marcada")return "on";var f=dataDe(v.until)||dataDe(v.date);return f&&f<h?"bad":"warn"}
@@ -813,7 +813,7 @@ function fichaConsulta(id){
   folha('<div class="shd"><h2>'+(novo?"Nova consulta":esc(c.what||"Consulta"))+'</h2><button class="ib primary" id="kSave" aria-label="'+(novo?"Marcar consulta":"Guardar alterações")+'" title="'+(novo?"Marcar consulta":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
    '<div class="form"><label class="full">Pessoa'+selPessoa("kWho",c.who)+'</label>'+
    '<label class="half">Dia<input id="kDate" type="date" value="'+esc(c.date)+'"></label><label class="half">Hora<input id="kTime" type="time" value="'+esc(c.time)+'"></label>'+
-   '<label class="full">Tipo<select id="kKind">'+opt(["Consulta","Teleconsulta","Urgência","Enfermagem","SNS 24","Internamento","Hospital de Dia","Bloco Operatório","Exame","Outro"],c.kind||"Consulta")+'</select></label>'+
+   '<label class="full">Tipo<select id="kKind">'+opt(["Consulta","Teleconsulta","Urgência","Enfermagem","SNS 24","Internamento","Hospital de Dia","Cirurgia","Bloco Operatório","Exame","Outro"],c.kind||"Consulta")+'</select></label>'+
    '<label class="full">Especialidade ou médico<input id="kWhat" list="lWhat" value="'+esc(c.what)+'" placeholder="ex. Pediatria, Dra. Ana"></label>'+
    '<label class="full">Local<input id="kPlace" list="lPlace" value="'+esc(c.place)+'" placeholder="ex. Centro de Saúde, PIN"></label>'+
    '<label class="full">Notas<textarea id="kNotes" placeholder="ex. levar o boletim de vacinas, perguntas a fazer">'+esc(c.notes)+'</textarea></label>'+
