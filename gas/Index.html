@@ -630,7 +630,7 @@ function paraCompras(m){
 }
 function vCompras(){
   var C=S.d.compras,sug=S.d.meds.filter(function(m){return emFalta(m)&&!naLista(m.id)});
-  var h='<h2 class="pt">Lista de compras</h2><p class="intro">A mesma lista para os dois. O que se compra sai daqui e, se for de um medicamento da farmácia, soma ao stock.</p>';
+  var h='<h2 class="pt" style="margin-bottom:12px">Lista de compras</h2>';
   h+=C.length?'<div class="list">'+C.map(function(c){return '<div class="row"><div class="main" style="cursor:default"><span class="nm">'+esc(c.name)+(c.qty?' <small>· '+esc(c.qty)+'</small>':"")+'</span><span class="sub">'+pessoasDe(c).map(function(p){return '<span class="pill ok">'+esc(p)+'</span>'}).join("")+(c.notes?esc(c.notes)+" · ":"")+'pedido por '+esc(c.by)+'</span></div><button class="primary" data-ok="'+esc(c.id)+'">Comprado</button><button class="link" data-rm="'+esc(c.id)+'" aria-label="Tirar da lista">Tirar</button></div>'}).join("")+'</div>'+
     '<div class="actions" style="margin-top:12px"><button id="bShare"><svg class="i"><use href="#i-share"/></svg> Enviar a lista</button></div>'
     :'<div class="empty"><strong>Lista vazia</strong>Nada para comprar. Óptimo.</div>';
@@ -1006,7 +1006,7 @@ function copiarTxt(t){var ok=function(){toast("Copiado: "+t)};try{navigator.clip
 /* ---------- histórico ---------- */
 function vHist(){
   var H=S.d.hist,nm={};S.d.meds.forEach(function(m){nm[m.id]=m.name});
-  $("#view").innerHTML='<h2 class="pt">Histórico</h2><p class="intro">As últimas 300 alterações, de quem e quando.</p>'+(H.length?'<div class="list hist">'+H.map(function(x){var d=new Date(x.at);return '<div><time>'+fmtD(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+'</time><b>'+esc(nm[x.id]||x.id)+'</b><span>'+esc(x.txt)+'</span><em>'+esc(x.by)+'</em></div>'}).join("")+'</div>':'<div class="empty"><strong>Ainda sem histórico</strong></div>');
+  $("#view").innerHTML='<h2 class="pt" style="margin-bottom:12px">Histórico</h2>'+(H.length?'<div class="list hist">'+H.map(function(x){var d=new Date(x.at);return '<div><time>'+fmtD(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+'</time><b>'+esc(nm[x.id]||x.id)+'</b><span>'+esc(x.txt)+'</span><em>'+esc(x.by)+'</em></div>'}).join("")+'</div>':'<div class="empty"><strong>Ainda sem histórico</strong></div>');
 }
 
 /* ---------- definições ---------- */
