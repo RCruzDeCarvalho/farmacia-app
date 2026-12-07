@@ -709,7 +709,7 @@ function seccao(k,titulo,cont,html,icon,fechadaPorOmissao){var aberta=COL[k]===u
 document.addEventListener("click",function(e){var b=e.target.closest("[data-col]");if(!b)return;var k=b.dataset.col,ab=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",ab);b.nextElementSibling.hidden=!ab;COL[k]=ab;try{localStorage.setItem("fc-col",JSON.stringify(COL))}catch(x){}});
 function vSaude(){
   var P=S.d.defs.pessoas,sp=S.sp,pl=function(n,a,b){return n+" "+(n===1?a:b)};
-  var h='<h2 class="pt">Saúde</h2><p class="intro">'+(sp?"Tudo o que é de "+esc(sp)+".":"De toda a família. Escolhe alguém para ver só o seu.")+'</p>'+
+  var h='<h2 class="pt" style="margin-bottom:12px">Saúde</h2>'+
    '<div class="bar"><div class="scroller">'+['<button class="chip" data-sp="" aria-pressed="'+(!sp)+'">Todos</button>'].concat(P.map(function(p){return '<button class="chip" data-sp="'+esc(p)+'" aria-pressed="'+(sp===p)+'">'+esc(p)+'</button>'})).join("")+'</div></div>'+
    '<div class="qa"><button data-novacons><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span>Consulta</button>'+
    '<button data-novodoc><span class="ic"><svg class="i"><use href="#i-doc"/></svg></span>Receita ou guia</button>'+
