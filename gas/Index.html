@@ -644,7 +644,7 @@ function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   var u=dataDe(x.until),vp="";if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
   var n=im.length+pd.length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"prestação ":"opção ")+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
   var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}
-  var tit=ln.length?ln.map(function(l){return l.n}).filter(Boolean).join(" + "):"";
+  var nn=ln.map(function(l){return l.n}).filter(Boolean),tit=nn.length>3?nn.slice(0,2).join(" + ")+" e mais "+(nn.length-2):nn.join(" + ");
   return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(tit||x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+rp+'</span><span></span></button>'}
 document.addEventListener("click",function(ev){var t=ev.target.closest("[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp],[data-colarsms]");if(!t)return;
   if(t.dataset.colarsms!==undefined){colarSms();return}
@@ -814,8 +814,10 @@ function tabelaExames(pages){
     var hn=items.filter(function(i){return /^NATUREZA/i.test(i.s)})[0],hv=items.filter(function(i){return /^V[ÁA]LIDO/i.test(i.s)})[0],ht=items.filter(function(i){return /^TAXA/i.test(i.s)})[0];
     if(!hn||!hv)return;
     var hy=Math.min(hn.y,hv.y)-2,bN=hn.x-8,bV=hv.x-30,bT=ht?(hv.x+hv.w+ht.x)/2:1e9;
-    var cur=null,codigo="",ult=null;
+    var cur=null,codigo="",ult=null,fim=false;
     linhasDe(items.filter(function(i){return i.y<hy})).forEach(function(L){
+      if(fim)return;
+      if(/^(COMPROVATIVO|CONSENTIMENTO|C[óo]digo para utiliza|ENT\. FIN|INFORMA[ÇC][ÃA]O CL[ÍI]NICA|ASSINATURA)/i.test(L.s)){fim=true;return}
       var cod=L.its.filter(function(i){return i.x<bN}).map(function(i){return i.s}).join("").replace(/[\s*]/g,"");
       var nat=L.its.filter(function(i){return i.x>=bN&&i.x<bV}).map(function(i){return i.s}).join(" ").replace(/\s+/g," ").trim();
       var val=L.its.filter(function(i){return i.x>=bV&&i.x<bT}).map(function(i){return i.s}).join("").trim();
@@ -835,9 +837,11 @@ function tabelaExames(pages){
     });
     linhas.forEach(function(l){if(!l.cod&&codigo)l.cod=codigo});
   });
-  return linhas.map(function(l){var area=l.area?l.area.charAt(0)+l.area.slice(1).toLowerCase():"";return {n:(l.n||area).replace(/,\s*\d+\s*amostra\(s\)\s*$/i,""),d:[area,l.cod?"código "+l.cod:""].filter(Boolean).join(" · "),pos:l.pos,q:"",val:l.val,enc:l.enc}});
+  return linhas.map(function(l){var area=l.area?l.area.charAt(0)+l.area.slice(1).toLowerCase():"",n=(l.n||area).replace(/,\s*\d+\s*amostra\(s\)\s*$/i,""),am="";
+    var mm=n.match(/^(.*?),\s*s\s*,\s*([^,]+)$/);if(mm){n=mm[1].trim();am=mm[2].trim()}
+    return {n:n,d:[area,am,l.cod?"código "+l.cod:""].filter(Boolean).join(" · "),pos:l.pos,q:"",val:l.val,enc:l.enc,area:l.area}});
 }
-function textoPdf(buf){return itensPdf(buf).then(function(pages){var ls=[];pages.forEach(function(p){linhasDe(p).forEach(function(L){ls.push(L.s)})});var ex=tabelaExames(pages);return {linhas:ls,tabela:ex.length?ex:tabelaReceita(pages)}})}
+function textoPdf(buf){return itensPdf(buf).then(function(pages){var ls=[];pages.forEach(function(p){linhasDe(p).forEach(function(L){ls.push(L.s)})});var ex=tabelaExames(pages);return {linhas:ls,tabela:ex.length?ex:tabelaReceita(pages),analises:ex.length&&ex.every(function(l){return /AN[ÁA]LISES/i.test(l.area||"")})}})}
 function isoDe(s){var m=String(s).match(/^(\d{4})[-\/.](\d{2})[-\/.](\d{2})$/);if(m)return m[1]+"-"+m[2]+"-"+m[3];m=String(s).match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(!m)return "";var y=+m[3];if(y<100)y+=2000;return y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
 function junta(a,b){a=a||"";if(!a)return b;return /-$/.test(a)?a+b:a+" "+b}
 function analisarReceita(linhas){
@@ -845,10 +849,10 @@ function analisarReceita(linhas){
   var tx=linhas.join("\n"),r={},m,D="(\\d{4}[-\\/.]\\d{2}[-\\/.]\\d{2}|\\d{1,2}[-\\/.]\\d{1,2}[-\\/.]\\d{2,4})";
   if(m=tx.match(/Acesso[^\d\n]{0,40}(\d[\d ]{3,9}\d)/i))r.acesso=m[1].replace(/\s/g,"");
   if(m=tx.match(/Op[çc][ãa]o[^\d\n]{0,40}(\d[\d ]{1,7}\d)/i))r.opcao=m[1].replace(/\s/g,"");
-  if(m=tx.match(/(?:prescri[çc][ãa]o|receita|rec\.)[^\d\n]{0,30}(\d[\d ]{12,45}\d)/i))r.num=m[1].replace(/\s/g,"");
-  else if(m=tx.match(/\*\s*(\d[\d ]{14,50}\d)\s*\*/))r.num=m[1].replace(/\s/g,"");
+  if(m=tx.match(/(?:prescri[çc][ãa]o|receita|rec\.|Terap[êe]utica)[^\d\n]{0,30}(\d[\d ]{12,45}[\dX])/i))r.num=m[1].replace(/\s/g,"");
+  else if(m=tx.match(/\*\s*(\d[\d ]{14,50}[\dX])\s*\*/))r.num=m[1].replace(/\s/g,"");
   else if(m=tx.match(/\b(\d{19})\b/))r.num=m[1];
-  if(m=tx.match(/Presta[çc][ãa]o\s*:\s*\*?\s*(\d[\d ]{2,9}\d)/i)){r.prest=m[1].replace(/\s/g,"");if(!r.opcao)r.opcao=r.prest}
+  if(m=tx.match(/Presta[çc][ãa]o[ \t]*:[ \t]*\*?[ \t]*(\d[\d ]{2,9}\d)/i)){r.prest=m[1].replace(/\s/g,"");if(!r.opcao)r.opcao=r.prest}
   if(/Meios Complementares|C[óo]digo de Presta[çc][ãa]o|NATUREZA DAS PRESTA/i.test(tx))r.tipo="Exame";else if(r.acesso)r.tipo="Receita";
   if(m=tx.match(/Utente[ \t]*:[ \t]*([A-ZÀ-Ýa-zà-ý][A-ZÀ-Ýa-zà-ý ]{2,90})/))r.utente=m[1].trim();
   if(m=tx.match(new RegExp("Data(?: de emiss[ãa]o)?\\s*:?\\s*"+D,"i")))r.data=isoDe(m[1]);
@@ -859,7 +863,8 @@ function analisarReceita(linhas){
   r.meds=meds.filter(function(x,i,a){return a.indexOf(x)===i});vals=vals.filter(Boolean);if(vals.length)r.validade=vals.sort()[0];
   r.linhas=r.meds.map(function(x){return {n:x,d:"",pos:"",q:"",val:r.validade||"",enc:""}});return r}
 function lerReceitaPdf(f){return f.arrayBuffer().then(function(b){return textoPdf(new Uint8Array(b))}).then(function(o){var r=analisarReceita(o.linhas);
-  if(o.tabela.length){r.linhas=o.tabela;r.meds=o.tabela.map(function(l){return r.tipo==="Exame"?l.n:l.n+" "+(l.d.split(",")[0]||"")});var vs=o.tabela.map(function(l){return l.val}).filter(Boolean).sort();if(vs.length)r.validade=vs[0]}
+  if(o.analises)r.tipo="Análises";
+  if(o.tabela.length){r.linhas=o.tabela.map(function(l){var c=Object.assign({},l);delete c.area;return c});r.meds=o.tabela.map(function(l){return r.tipo==="Exame"||r.tipo==="Análises"?l.n:l.n+" "+(l.d.split(",")[0]||"")});var vs=o.tabela.map(function(l){return l.val}).filter(Boolean).sort();if(vs.length)r.validade=vs[0]}
   return r})}
 function pessoaDoUtente(u){if(!u)return "";var n=norm(u),best="";S.d.defs.pessoas.forEach(function(p){var w=norm(p).split(" ");if(w.every(function(x){return (" "+n+" ").indexOf(" "+x+" ")>=0})&&p.length>best.length)best=p});return best}
 function preencherReceita(r){
@@ -867,7 +872,7 @@ function preencherReceita(r){
   var set=function(sel,v,nome){var e=$(sel);if(e&&v&&!e.value){e.value=v;feito.push(nome)}};
   set("#xAcc",r.acesso,"código de acesso");set("#xOpt",r.opcao,"código de opção");set("#xNum",r.num,"n.º da receita");
   var p=pessoaDoUtente(r.utente);if(p&&!$("#xWho").value){$("#xWho").value=p;feito.push("pessoa")}
-  set("#xTitle",r.meds.length?r.meds.join(" + "):"","título");
+  set("#xTitle",r.meds.length>3?r.meds.slice(0,2).join(" + ")+" e mais "+(r.meds.length-2):r.meds.join(" + "),"título");
   if(r.linhas&&r.linhas.length&&!LIN.length){LIN=r.linhas.map(function(l){return Object.assign({},l)});pintaLinhas();feito.push(r.linhas.length===1?"1 medicamento":r.linhas.length+" medicamentos")}set("#xUntil",r.validade,"validade");
   var d=$("#xDate");if(d&&r.data&&d.value!==r.data&&(!docAlvo||!d.value)){d.value=r.data;feito.push("data")}
   var tp=$("#xType"),tq=r.tipo||"Receita";if(tp&&[].some.call(tp.options,function(o){return o.value===tq})){tp.value=tq;rotulosDoc()}
