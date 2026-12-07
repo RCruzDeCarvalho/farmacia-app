@@ -193,6 +193,15 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .dlist{padding:0}.dbl{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.dbl:last-child{border-bottom:none}
 .dbl.ed{background:var(--surface2)}.dhd{display:flex;align-items:center;gap:6px}.dhd b{flex:1;font-size:15px}
 .dchips{display:flex;flex-wrap:wrap;gap:6px}.dchips .pill{font-size:13.5px;padding:4px 10px}.dval{font-size:15px}
+.dlg{position:fixed;inset:0;z-index:45;background:rgba(8,14,12,.5);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+@media (min-width:600px){.dlg{align-items:center}}
+.dbox{background:var(--surface);border-radius:18px;width:min(420px,100%);padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.25);margin-bottom:env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:no-preference){.dbox{animation:dsobe .22s var(--dec)}@keyframes dsobe{from{transform:translateY(16px);opacity:.5}}}
+.dbox h3{margin:0;font-size:18px}.dbox p{margin:0;color:var(--muted);font-size:15px}
+.dstep{display:flex;align-items:center;gap:10px;justify-content:center}.dstep button{width:48px;height:48px;font-size:24px;padding:0;border-radius:24px}
+.dstep input{width:110px;text-align:center;font-size:24px;font-family:var(--mono);padding:8px}
+.dact{display:flex;gap:10px;justify-content:flex-end}.dact button{min-width:110px}
+.row.crow{display:flex;gap:8px}.row.crow .main{flex:1}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -236,6 +245,8 @@ h2.pt{font-size:22px;margin:4px 0 4px}
   <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.2 8.7A2.2 2.2 0 0 0 6.7 21h10.6a2.2 2.2 0 0 0 1.9-3.3L14 9V3"/><path d="M7.5 15h9"/></symbol>
   <symbol id="i-sms" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-cartok" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/><path d="M10 10.5l2 2 3.5-3.5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
 </svg>
 
@@ -507,8 +518,8 @@ function abrirFicha(id,refresh){
       prog("A remover…");call("removerFoto",S.pin,m.id,b.dataset.rmfoto,S.name).then(function(r){prog("");m.photo=r.photo;abrirFicha(m.id,true);render()}).catch(erro)}});
     $$("[data-crop]").forEach(function(b){b.onclick=function(){recortarExistente(m.id,b.dataset.crop)}});
     $("#bPdf").onclick=function(){pdfPara=m.id;$("#fPdf").click()};
-    $("#bLnk").onclick=function(){var u=prompt("Link do folheto (Infomed, site do laboratório ou Drive):",m.leaflet||"");if(u==null)return;u=u.trim();if(u&&!/^https?:/.test(u)){toast("O link tem de começar por http");return}
-      prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{leaflet:u},u?"Link do folheto":"Folheto removido",S.name).then(function(d){prog("");upd(d)}).catch(erro)};
+    $("#bLnk").onclick=function(){pergunta({titulo:"Link do folheto",texto:"Do Infomed, do site do laboratório ou do Drive.",valor:m.leaflet||"",dica:"https:\/\/…",ok:"Guardar"}).then(function(u){if(u==null)return;if(u&&!/^https?:/.test(u)){toast("O link tem de começar por http");return}
+      prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{leaflet:u},u?"Link do folheto":"Folheto removido",S.name).then(function(d){prog("");upd(d)}).catch(erro)})};
     $("#bInfo").addEventListener("click",function(){try{navigator.clipboard.writeText(m.name)}catch(e){}});
     if($("#bBuy"))$("#bBuy").onclick=function(){paraCompras(m)};
     if($("#bBin"))$("#bBin").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas? Fica no histórico";return}
@@ -623,23 +634,41 @@ $("#lb").addEventListener("pointerup",function(e){if(lbX0==null)return;var dx=e.
 document.addEventListener("keydown",function(e){if($("#lb").hidden)return;if(e.key==="ArrowRight")passaLB(1);if(e.key==="ArrowLeft")passaLB(-1)});
 $("#lbX").onclick=function(){$("#lb").hidden=true};$("#lb").addEventListener("click",function(e){if(e.target.id==="lb"&&!(LB.passou&&Date.now()-LB.passou<400))$("#lb").hidden=true});
 
+/* ---------- diálogo próprio (em vez das janelas do browser) ---------- */
+function pergunta(o){return new Promise(function(res){var el=document.createElement("div");el.className="dlg";
+  var num=o.tipo==="num";
+  el.innerHTML='<div class="dbox" role="dialog" aria-modal="true"><h3>'+esc(o.titulo||"")+'</h3>'+(o.texto?'<p>'+esc(o.texto)+'</p>':"")+
+    (num?'<div class="dstep"><button type="button" data-st="-1" aria-label="Menos">−</button><input id="dlgIn" type="number" inputmode="decimal" min="0" step="any" value="'+esc(o.valor||"1")+'"><button type="button" data-st="1" aria-label="Mais">+</button></div>'+(o.unidade?'<p style="text-align:center;margin-top:-6px">'+esc(o.unidade)+'</p>':"")
+        :o.tipo==="ler"?'<textarea id="dlgIn" rows="4" readonly>'+esc(o.valor||"")+'</textarea>':'<input id="dlgIn" value="'+esc(o.valor||"")+'" placeholder="'+esc(o.dica||"")+'">')+
+    '<div class="dact">'+(o.tipo==="ler"?"":'<button type="button" data-no>Cancelar</button>')+'<button type="button" class="primary" data-yes>'+esc(o.ok||"OK")+'</button></div></div>';
+  document.body.appendChild(el);var inp=el.querySelector("#dlgIn"),fim=function(v){el.remove();res(v)};
+  el.addEventListener("click",function(e){if(e.target===el)fim(null)});
+  $$("[data-st]",el).forEach(function(b){b.onclick=function(){inp.value=Math.max(0,(parseFloat(String(inp.value).replace(",","."))||0)+Number(b.dataset.st))}});
+  el.querySelector("[data-yes]").onclick=function(){fim(o.tipo==="ler"?null:inp.value.trim())};
+  if(el.querySelector("[data-no]"))el.querySelector("[data-no]").onclick=function(){fim(null)};
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter"&&o.tipo!=="ler")el.querySelector("[data-yes]").click();if(e.key==="Escape")fim(null)});
+  setTimeout(function(){inp.focus();if(o.tipo==="ler")inp.select()},60)})}
+var FEM=/^(caixas|cápsulas|capsulas|saquetas|embalagens|ampolas|unidades|gotas|seringas|pastilhas|bisnagas)$/i;
+function quantos(u){u=u||"unidades";return (FEM.test(u)?"Quantas ":"Quantos ")+u}
+
 /* ---------- compras ---------- */
 function paraCompras(m){
-  var q=prompt("Quantas "+(m.unit||"unidades")+" comprar?","1");if(q==null)return;
-  prog("A juntar…");call("juntarCompra",S.pin,{name:m.name+(m.dose?" "+m.dose:""),qty:q.trim()+(m.unit?" "+m.unit:""),who:m.who,med:m.id},S.name).then(function(d){prog("");toast("Na lista de compras.");upd(d)}).catch(erro)
+  pergunta({titulo:"Pôr na lista de compras",texto:quantos(m.unit)+" de "+m.name+"?",tipo:"num",valor:"1",unidade:m.unit||"unidades",ok:"Juntar"}).then(function(q){if(q==null||q==="")return;
+  prog("A juntar…");call("juntarCompra",S.pin,{name:m.name+(m.dose?" "+m.dose:""),qty:q.trim()+(m.unit?" "+m.unit:""),who:m.who,med:m.id},S.name).then(function(d){prog("");toast("Na lista de compras.");upd(d)}).catch(erro)})
 }
 function vCompras(){
   var C=S.d.compras,sug=S.d.meds.filter(function(m){return emFalta(m)&&!naLista(m.id)});
   var h='<h2 class="pt" style="margin-bottom:12px">Lista de compras</h2>';
-  h+=C.length?'<div class="list">'+C.map(function(c){return '<div class="row"><div class="main" style="cursor:default"><span class="nm">'+esc(c.name)+(c.qty?' <small>· '+esc(c.qty)+'</small>':"")+'</span><span class="sub">'+pessoasDe(c).map(function(p){return '<span class="pill ok">'+esc(p)+'</span>'}).join("")+(c.notes?esc(c.notes)+" · ":"")+'pedido por '+esc(c.by)+'</span></div><button class="primary" data-ok="'+esc(c.id)+'">Comprado</button><button class="link" data-rm="'+esc(c.id)+'" aria-label="Tirar da lista">Tirar</button></div>'}).join("")+'</div>'+
+  h+=C.length?'<div class="list">'+C.map(function(c){return '<div class="row crow"><div class="main" style="cursor:default"><span class="nm">'+esc(c.name)+(c.qty?' <small>· '+esc(c.qty)+'</small>':"")+'</span><span class="sub">'+pessoasDe(c).map(function(p){return '<span class="pill ok">'+esc(p)+'</span>'}).join("")+(c.notes?esc(c.notes)+" · ":"")+'pedido por '+esc(c.by)+'</span></div><button class="ib primary" data-ok="'+esc(c.id)+'" aria-label="Comprado" title="Comprado"><svg class="i"><use href="#i-cartok"/></svg></button><button class="ib" data-rm="'+esc(c.id)+'" aria-label="Tirar da lista" title="Tirar da lista"><svg class="i"><use href="#i-trash"/></svg></button></div>'}).join("")+'</div>'+
     '<div class="actions" style="margin-top:12px"><button id="bShare"><svg class="i"><use href="#i-share"/></svg> Enviar a lista</button></div>'
     :'<div class="empty"><strong>Lista vazia</strong>Nada para comprar. Óptimo.</div>';
   h+='<div class="sech">Outra coisa</div><div class="list" style="padding:12px"><div class="form"><label class="full">O quê<input id="cName" placeholder="ex. soro fisiológico em ampolas"></label><label>Quantidade<input id="cQty" placeholder="ex. 2 caixas"></label><label>Notas<input id="cNotes" placeholder="opcional"></label></div><div class="actions end" style="margin-top:10px"><button class="primary" id="cAdd">Juntar à lista</button></div></div>';
   if(sug.length)h+='<div class="sech">Em falta na farmácia</div><div class="list">'+sug.map(function(m){return '<div class="row"><button class="main" data-ficha="'+esc(m.id)+'"><span class="nm">'+esc(m.name)+(m.dose?' <small>'+esc(m.dose)+'</small>':"")+'</span><span class="sub">'+(m.status==="Acabou"?"Acabou":"Restam "+esc(m.qty)+" "+esc(m.unit||""))+'</span></button><button data-sug="'+esc(m.id)+'">Juntar</button></div>'}).join("")+'</div>';
   $("#view").innerHTML=h;
-  $$("[data-ok]").forEach(function(b){b.onclick=function(){var c=C.filter(function(x){return x.id===b.dataset.ok})[0],q="";
-    if(c.med&&med(c.med)){var mm=med(c.med);q=prompt("Quantas "+(mm.unit||"unidades")+" de "+mm.name+" trouxeste? Somo ao stock.",String(parseFloat(c.qty)||1));if(q==null)return}
-    prog("A guardar…");call("marcarComprado",S.pin,c.id,q,S.name).then(function(d){prog("");upd(d);if(c.med&&q){toast("Somado ao stock. Confirma a validade da caixa nova.",4000);abrirFicha(c.med)}}).catch(erro)}});
+  $$("[data-ok]").forEach(function(b){b.onclick=function(){var c=C.filter(function(x){return x.id===b.dataset.ok})[0];
+    var feito=function(q){prog("A guardar…");call("marcarComprado",S.pin,c.id,q,S.name).then(function(d){prog("");upd(d);if(c.med&&q){toast("Somado ao stock. Confirma a validade da caixa nova.",4000);abrirFicha(c.med)}else toast("Comprado.")}).catch(erro)};
+    if(c.med&&med(c.med)){var mm=med(c.med);pergunta({titulo:"Comprado",texto:quantos(mm.unit)+" de "+mm.name+" trouxeste? Junto ao que há em casa.",tipo:"num",valor:String(parseFloat(c.qty)||1),unidade:mm.unit||"unidades",ok:"Somar"}).then(function(q){if(q!=null)feito(q)})}
+    else feito("")}});
   $$("[data-rm]").forEach(function(b){b.onclick=function(){prog("A tirar…");call("tirarCompra",S.pin,b.dataset.rm,S.name).then(function(d){prog("");upd(d)}).catch(erro)}});
   $$("[data-sug]").forEach(function(b){b.onclick=function(){paraCompras(med(b.dataset.sug))}});
   $("#cAdd").onclick=function(){var n=$("#cName").value.trim();if(!n){toast("Escreve o que é preciso.");return}
@@ -650,7 +679,7 @@ function partilharLista(){
   var t="Farmácia, a comprar:\n"+S.d.compras.map(function(c){return "- "+c.name+(c.qty?" ("+c.qty+")":"")+(c.notes?", "+c.notes:"")}).join("\n");
   pedirTopo({type:"fc-share",text:t}).then(function(r){if(r&&r.ok)return;copiar(t)}).catch(function(){copiar(t)});
 }
-function copiar(t){try{navigator.clipboard.writeText(t).then(function(){toast("Lista copiada. Cola-a no WhatsApp.")},function(){prompt("Copia a lista:",t)})}catch(e){prompt("Copia a lista:",t)}}
+function copiar(t){try{navigator.clipboard.writeText(t).then(function(){toast("Lista copiada. Cola-a no WhatsApp.")},function(){pergunta({titulo:"Copia a lista",tipo:"ler",valor:t,ok:"Fechar"})})}catch(e){pergunta({titulo:"Copia a lista",tipo:"ler",valor:t,ok:"Fechar"})}}
 var pedidos={},nPed=0;
 function pedirTopo(msg){return new Promise(function(res,rej){var id=++nPed;msg.id=id;
   var p={res:res,t:setTimeout(function(){delete pedidos[id];rej(new Error("sem resposta"))},2500)};pedidos[id]=p;
@@ -1001,7 +1030,7 @@ function pintaLinhas(){var h=$("#xLin");if(!h)return;var R=rot(),ex=eExame();
   $$("#xLin [data-lrm]").forEach(function(b){b.onclick=function(){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tirar?";return}LIN.splice(+b.dataset.lrm,1);pintaLinhas()}});
 }
 function linhasParaGravar(){var a=LIN.filter(function(l){return l.n||l.d||l.pos});return a.length?JSON.stringify(a):""}
-function copiarTxt(t){var ok=function(){toast("Copiado: "+t)};try{navigator.clipboard.writeText(t).then(ok,function(){prompt("Copia:",t)})}catch(e){prompt("Copia:",t)}}
+function copiarTxt(t){var ok=function(){toast("Copiado: "+t)};try{navigator.clipboard.writeText(t).then(ok,function(){pergunta({titulo:"Copia",tipo:"ler",valor:t,ok:"Fechar"})})}catch(e){pergunta({titulo:"Copia",tipo:"ler",valor:t,ok:"Fechar"})}}
 
 /* ---------- histórico ---------- */
 function vHist(){
