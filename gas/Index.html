@@ -188,6 +188,11 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile{position:relative}.tile .ti{position:absolute;top:12px;right:12px;opacity:.55}
 @media (max-width:560px){.tiles{grid-template-columns:1fr 1fr}}
+.fixo{position:sticky;top:var(--hh,108px);z-index:4;background:var(--bg);margin:-16px -16px 8px;padding:14px 16px 8px;border-bottom:1px solid var(--line)}
+.fixo .intro{margin:0}
+.dlist{padding:0}.dbl{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}.dbl:last-child{border-bottom:none}
+.dbl.ed{background:var(--surface2)}.dhd{display:flex;align-items:center;gap:6px}.dhd b{flex:1;font-size:15px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px}.dchips .pill{font-size:13.5px;padding:4px 10px}.dval{font-size:15px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -343,6 +348,7 @@ $$("nav button").forEach(function(b){b.onclick=function(){S.view=b.dataset.v;ren
 $("#fab").onclick=function(){abrirFicha(null)};
 function render(){
   if(!S.d)return;
+  try{document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px")}catch(e){}
   $$("nav button").forEach(function(b){if(b.dataset.v===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   var n=S.d.compras.length,bc=$("#bCompras");bc.hidden=!n;bc.textContent=n;
   $("#fab").hidden=!(S.view==="meds"||S.view==="inicio");
@@ -1004,19 +1010,27 @@ function vHist(){
 }
 
 /* ---------- definições ---------- */
+var DEF_ED=null;
+var DEF_CAMPOS=[["pessoas","Pessoas da casa","lista"],["categorias","Categorias","lista"],["locais","Locais","lista"],["formas","Formas","lista"],["unidades","Unidades","lista"],["tiposDoc","Tipos de documento","lista"],
+  ["diasAviso","Avisar quantos dias antes do fim da validade","num"],["emails","Emails para o aviso semanal","txt"]];
+function defBloco(c){var D=S.d.defs,k=c[0],v=D[k],ed=DEF_ED===k,corpo;
+  if(ed)corpo=c[2]==="lista"?'<textarea id="dfIn" rows="'+Math.max(4,(v||[]).length+1)+'">'+esc((v||[]).join("\n"))+'</textarea><p class="hint">Uma linha por item.</p>':c[2]==="num"?'<input id="dfIn" type="number" min="1" max="365" value="'+esc(v)+'">':'<input id="dfIn" value="'+esc(v)+'" placeholder="separados por vírgulas"><p class="hint">Vazio quer dizer só o dono da folha.</p>';
+  else corpo=c[2]==="lista"?((v||[]).length?'<div class="dchips">'+v.map(function(x){return '<span class="pill">'+esc(x)+'</span>'}).join("")+'</div>':'<p class="hint">Vazio.</p>'):'<div class="dval">'+(c[2]==="num"?esc(v)+" dias":esc(v)||'<span class="hint">Só o dono da folha</span>')+'</div>';
+  return '<div class="dbl'+(ed?" ed":"")+'"><div class="dhd"><b>'+esc(c[1])+'</b>'+(ed?'<button class="ib primary" data-dsave="'+k+'" aria-label="Gravar" title="Gravar"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" data-dcancel aria-label="Cancelar" title="Cancelar"><svg class="i"><use href="#i-x"/></svg></button>':'<button class="ib" data-dedit="'+k+'" aria-label="Editar '+esc(c[1])+'" title="Editar"><svg class="i"><use href="#i-edit"/></svg></button>')+'</div>'+corpo+'</div>'}
 function vDefs(){
-  var D=S.d.defs,ta=function(id,l,v,h){return '<label class="full">'+l+'<textarea id="'+id+'" rows="4">'+esc(v.join("\n"))+'</textarea>'+(h?'<span class="hint">'+h+'</span>':"")+'</label>'};
-  $("#view").innerHTML='<h2 class="pt">Definições</h2><p class="intro">Uma linha por item. Mudar um nome aqui não muda os medicamentos que já o têm.</p>'+
-  '<div class="list" style="padding:14px"><div class="form">'+ta("dP","Pessoas da casa",D.pessoas)+ta("dC","Categorias",D.categorias)+ta("dL","Locais",D.locais)+ta("dF","Formas",D.formas)+ta("dU","Unidades",D.unidades||[])+ta("dT","Tipos de documento",D.tiposDoc||[])+
-  '<label>Avisar quantos dias antes do fim da validade<input id="dD" type="number" min="1" max="365" value="'+esc(D.diasAviso)+'"></label>'+
-  '<label>Emails para o aviso semanal<input id="dE" value="'+esc(D.emails)+'" placeholder="separados por vírgulas"><span class="hint">Vazio = só o dono da folha.</span></label></div>'+
-  '<div class="actions end" style="margin-top:12px"><button class="primary" id="dSave">Guardar definições</button></div></div>'+
-  '<div class="sech">Email semanal</div><div class="list" style="padding:14px;display:flex;flex-direction:column;gap:10px"><div class="set"><span>Às segundas, às 8h, com o que está fora de prazo, a expirar e em falta. Se não houver nada, não manda.</span><button id="dMail" class="'+(D.emailSemanal?"":"primary")+'">'+(D.emailSemanal?"Desligar":"Ligar")+'</button></div><div class="actions"><button id="dTest">Mandar um agora, para ver</button></div></div>'+
-  '<div class="sech">Código da casa</div><div class="list" style="padding:14px"><div class="form"><label>Código novo<input id="dN1" type="password" autocomplete="new-password"></label><label>Repete<input id="dN2" type="password" autocomplete="new-password"></label></div><div class="actions end" style="margin-top:10px"><button id="dCod">Mudar código</button></div><p class="hint">Quem já entrou noutro telemóvel tem de voltar a escrever o código.</p></div>'+
+  var D=S.d.defs;
+  $("#view").innerHTML='<div class="fixo"><h2 class="pt">Definições</h2><p class="intro">Carrega no lápis para mudar uma lista. Mudar um nome aqui não muda o que já está gravado.</p></div>'+
+  '<div class="list dlist">'+DEF_CAMPOS.map(defBloco).join("")+'</div>'+
+  '<div class="sech">Email semanal</div><div class="list" style="padding:14px;display:flex;flex-direction:column;gap:10px"><div class="set"><span>Às segundas, às 8h, com o que está fora de prazo, a expirar e em falta, as consultas e o que caduca em breve. Se não houver nada, não manda.</span><button id="dMail" class="'+(D.emailSemanal?"":"primary")+'">'+(D.emailSemanal?"Desligar":"Ligar")+'</button></div><div class="actions"><button id="dTest">Mandar um agora, para ver</button></div></div>'+
+  '<div class="sech">Código da casa</div><div class="list" style="padding:14px"><div class="form"><label class="half">Código novo<input id="dN1" type="password" autocomplete="new-password"></label><label class="half">Repete<input id="dN2" type="password" autocomplete="new-password"></label></div><div class="actions end" style="margin-top:10px"><button id="dCod">Mudar código</button></div><p class="hint">Quem já entrou noutro telemóvel tem de voltar a escrever o código.</p></div>'+
   '<div class="sech">Dados</div><div class="actions"><a class="link" href="'+esc(S.d.folha)+'" target="_blank" rel="noopener">Abrir a folha</a><a class="link" href="'+esc(S.d.pasta)+'" target="_blank" rel="noopener">Pasta no Drive</a></div>'+
   '<p class="ver">Farmácia de Casa '+esc(VERSAO)+'</p>';
-  var linhas=function(id){return $(id).value.split("\n").map(function(x){return x.trim()}).filter(Boolean)};
-  $("#dSave").onclick=function(){var dias=$("#dD").value;prog("A guardar…");call("guardarDefinicoes",S.pin,{pessoas:linhas("#dP"),categorias:linhas("#dC"),locais:linhas("#dL"),formas:linhas("#dF"),unidades:linhas("#dU"),tiposDoc:linhas("#dT"),diasAviso:dias,emails:$("#dE").value},S.name).then(function(d){prog("");toast("Guardado.");upd(d)}).catch(erro)};
+  $$("[data-dedit]").forEach(function(b){b.onclick=function(){DEF_ED=b.dataset.dedit;vDefs();var i=$("#dfIn");if(i){i.focus();i.closest(".dbl").scrollIntoView({block:"nearest"})}}});
+  $$("[data-dcancel]").forEach(function(b){b.onclick=function(){DEF_ED=null;vDefs()}});
+  $$("[data-dsave]").forEach(function(b){b.onclick=function(){var k=b.dataset.dsave,c=DEF_CAMPOS.filter(function(x){return x[0]===k})[0],val=$("#dfIn").value;
+    var novo={pessoas:D.pessoas,categorias:D.categorias,locais:D.locais,formas:D.formas,unidades:D.unidades||[],tiposDoc:D.tiposDoc||[],diasAviso:D.diasAviso,emails:D.emails};
+    novo[k]=c[2]==="lista"?val.split("\n").map(function(x){return x.trim()}).filter(Boolean):val.trim();
+    prog("A guardar…");call("guardarDefinicoes",S.pin,novo,S.name).then(function(d){prog("");DEF_ED=null;toast("Guardado.");upd(d)}).catch(erro)}});
   $("#dMail").onclick=function(){prog("A guardar…");call("emailSemanal",S.pin,!D.emailSemanal,S.name).then(function(d){prog("");toast(d.defs.emailSemanal?"Email semanal ligado.":"Email semanal desligado.");upd(d)}).catch(erro)};
   $("#dTest").onclick=function(){prog("A mandar…");call("emailTeste",S.pin,S.name).then(function(r){prog("");toast("Mandado para "+r.para+".",4000)}).catch(erro)};
   $("#dCod").onclick=function(){var a=$("#dN1").value.trim(),b=$("#dN2").value.trim();if(a.length<4){toast("Pelo menos 4 caracteres.");return}if(a!==b){toast("Os dois não são iguais.");return}
