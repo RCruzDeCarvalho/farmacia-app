@@ -726,8 +726,8 @@ function boletim(a){var g={};a.forEach(function(v){var n=v.name||"Vacina";(g[n]=
       return '<button class="pill '+e+'" data-vac="'+esc(v.id)+'" title="'+(e==="ok"?"Administrada":e==="on"?"Marcada":e==="bad"?"Em atraso":"Futura")+'">'+(e==="on"?'<svg class="i" style="width:14px;height:14px"><use href="#i-cal"/></svg> ':"")+esc(txtVac(v))+'</button>'}).join("")+'</div></div>'}).join("")+'</div>'}
 function proxVac(a){var p=a.filter(porTomar).sort(function(x,y){return String(x.date).localeCompare(String(y.date))})[0];if(!p)return "";
   var e=estVac(p);return '<p class="vprox">'+(e==="bad"?"Em atraso: ":e==="on"?"Marcada: ":"Próxima: ")+esc(p.name||"Vacina")+", "+esc(txtVac(p).replace(/^De /,"de ").replace(/^A partir/,"a partir"))+'</p>'}
-/* Receitas e guias com vários itens: quantos ainda valem, quantos caducam em breve e quantos já caducaram. */
-function estadoLinhas(x){var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}ln=ln.filter(function(l){return dataDe(l.val)});if(ln.length<2)return null;
+/* Receitas e guias (com um ou vários itens): quantos ainda valem, quantos caducam em breve e quantos já caducaram. */
+function estadoLinhas(x){var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}ln=ln.filter(function(l){return dataDe(l.val)});if(!ln.length&&x.until&&tipoDoc(x)==="rec")ln=[{val:x.until}];if(!ln.length)return null;
   var h=hoje(),lim=new Date(h.getTime()+15*864e5),r={ok:[],quase:[],exp:[]};
   ln.forEach(function(l){var d=dataDe(l.val);(d<h?r.exp:d<=lim?r.quase:r.ok).push(l.val)});return r}
 function porData(a){var g={};a.forEach(function(v){g[v]=(g[v]||0)+1});return Object.keys(g).sort().map(function(k){return [k,g[k]]})}
