@@ -39,6 +39,12 @@ const CONS_COLS = [
   ['kind', 'Tipo de evento']
 ];
 const CONS_EDITAVEIS = ['who', 'date', 'time', 'what', 'place', 'notes', 'status', 'kind'];
+// Vacinas: Administrada (dia em que foi dada), Marcada (dia e hora) ou Futura (janela "de… até…", como no boletim do SNS).
+const VAC_COLS = [
+  ['id', 'ID'], ['who', 'Pessoa'], ['name', 'Vacina'], ['status', 'Estado'], ['date', 'Data'], ['until', 'Até'], ['time', 'Hora'],
+  ['place', 'Local'], ['lot', 'Lote'], ['notes', 'Notas'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
+];
+const VAC_EDITAVEIS = ['who', 'name', 'status', 'date', 'until', 'time', 'place', 'lot', 'notes'];
 
 const DEF_INICIAIS = {
   pessoas: 'Ricardo, Leonor, Maria Inês, Santiago, Maria Clara, Maria Carmen, Xavier',
@@ -137,6 +143,8 @@ function folha_() {
   garantirColunas_(ss.getSheetByName('Documentos'), DOC_COLS);
   if (!ss.getSheetByName('Consultas')) cabecalho_(ss.insertSheet('Consultas'), CONS_COLS.map(c => c[1]));
   garantirColunas_(ss.getSheetByName('Consultas'), CONS_COLS);
+  if (!ss.getSheetByName('Vacinas')) cabecalho_(ss.insertSheet('Vacinas'), VAC_COLS.map(c => c[1]));
+  garantirColunas_(ss.getSheetByName('Vacinas'), VAC_COLS);
   if (!ss.getSheetByName('Definicoes')) {
     const sh = ss.insertSheet('Definicoes');
     cabecalho_(sh, ['Chave', 'Valor']);
@@ -248,7 +256,8 @@ function lerTudo_() {
   const hist = hv.reverse().map(x => ({ at: x[0] instanceof Date ? x[0].getTime() : Date.parse(x[0]) || 0, id: String(x[1]), txt: String(x[2]), by: String(x[3]) }));
   const docs = ler_(ss.getSheetByName('Documentos'), DOC_COLS);
   const consultas = ler_(ss.getSheetByName('Consultas'), CONS_COLS);
-  return { meds, compras, docs, consultas, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pasta: pastaBase_().getUrl() };
+  const vacinas = ler_(ss.getSheetByName('Vacinas'), VAC_COLS);
+  return { meds, compras, docs, consultas, vacinas, hist, defs: lerDefinicoes_(ss), folha: ss.getUrl(), pasta: pastaBase_().getUrl() };
 }
 
 function getData(pin) {
@@ -258,39 +267,47 @@ function getData(pin) {
 }
 
 /**
- * Importação única: um ficheiro JSON "Importar consultas…" posto na pasta da app
- * ({consultas:[{who,date,time,kind,what,place,status,notes}]}) é lido, as consultas
- * que ainda não existem (mesma pessoa, dia, hora, tipo e especialidade) entram na folha, e o ficheiro vai para o lixo.
+ * Importação única: um ficheiro JSON "Importar consultas…" ou "Importar vacinas…" posto na pasta da app
+ * ({consultas:[…]} ou {vacinas:[…]}) é lido, o que ainda não existe entra na folha, e o ficheiro vai para o lixo.
+ * Assim os dados de saúde nunca passam pelo repositório.
  */
+const IMPORTAR_ = [
+  { prefixo: 'Importar consultas', chaveJson: 'consultas', folha: 'Consultas', cols: CONS_COLS, id: 'CST', estado: 'Feita', nome: 'consultas',
+    chave: c => [c.who, c.date, c.time || '', c.kind || '', c.what || ''].join('|') },
+  { prefixo: 'Importar vacinas', chaveJson: 'vacinas', folha: 'Vacinas', cols: VAC_COLS, id: 'VAC', estado: 'Administrada', nome: 'vacinas',
+    chave: c => [c.who, c.name, c.status || 'Administrada', c.date || '', c.until || ''].join('|') }
+];
 function importarPendentes_() {
-  const it = pastaBase_().searchFiles('title contains "Importar consultas" and trashed = false');
-  while (it.hasNext()) {
-    const f = it.next();
-    let dados;
-    try { dados = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { continue; }
-    const lista = (dados && dados.consultas) || [];
-    const lock = LockService.getScriptLock(); lock.waitLock(30000);
-    try {
-      const sh = folha_().getSheetByName('Consultas');
-      const ja = {};
-      const chave = c => [c.who, c.date, c.time || '', c.kind || '', c.what || ''].join('|');
-      ler_(sh, CONS_COLS).forEach(c => { ja[chave(c)] = 1; });
-      const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-      let n = 0, max = 0;
-      if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(x => { const k = parseInt(String(x[0]).replace(/^\D+-/, ''), 10); if (k > max) max = k; });
-      const linhas = [];
-      lista.forEach(c => {
-        const k = chave(c);
-        if (ja[k]) return; ja[k] = 1;
-        const o = Object.assign({}, c, { id: 'CST-' + ('00' + (++max)).slice(-3), status: c.status || 'Feita', updatedAt: agora_(), updatedBy: 'Importação SNS 24' });
-        linhas.push(head.map(h => { const col = CONS_COLS.find(x => x[1] === h); return col ? String(o[col[0]] == null ? '' : o[col[0]]) : ''; }));
-        n++;
-      });
-      if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, head.length).setNumberFormat('@').setValues(linhas);
-      registar_('—', 'Importadas ' + n + ' consultas (' + (dados.origem || f.getName()) + ')', 'Importação');
-    } finally { lock.releaseLock(); }
-    f.setTrashed(true);
-  }
+  IMPORTAR_.forEach(cfg => {
+    const it = pastaBase_().searchFiles('title contains "' + cfg.prefixo + '" and trashed = false');
+    while (it.hasNext()) {
+      const f = it.next();
+      let dados;
+      try { dados = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { continue; }
+      const lista = (dados && dados[cfg.chaveJson]) || [];
+      const lock = LockService.getScriptLock(); lock.waitLock(30000);
+      try {
+        const sh = folha_().getSheetByName(cfg.folha);
+        const ja = {};
+        ler_(sh, cfg.cols).forEach(c => { ja[cfg.chave(c)] = 1; });
+        const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+        let n = 0, max = 0;
+        if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(x => { const k = parseInt(String(x[0]).replace(/^\D+-/, ''), 10); if (k > max) max = k; });
+        const linhas = [];
+        lista.forEach(c => {
+          const o = Object.assign({ status: cfg.estado }, c);
+          const k = cfg.chave(o);
+          if (ja[k]) return; ja[k] = 1;
+          Object.assign(o, { id: cfg.id + '-' + ('00' + (++max)).slice(-3), updatedAt: agora_(), updatedBy: 'Importação SNS 24' });
+          linhas.push(head.map(h => { const col = cfg.cols.find(x => x[1] === h); return col ? String(o[col[0]] == null ? '' : o[col[0]]) : ''; }));
+          n++;
+        });
+        if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, head.length).setNumberFormat('@').setValues(linhas);
+        registar_('—', 'Importadas ' + n + ' ' + cfg.nome + ' (' + (dados.origem || f.getName()) + ')', 'Importação');
+      } finally { lock.releaseLock(); }
+      f.setTrashed(true);
+    }
+  });
 }
 
 function registar_(id, txt, quem) {
@@ -715,6 +732,49 @@ function apagarConsulta(pin, id, quem) {
   return lerTudo_();
 }
 
+/* ================= VACINAS ================= */
+
+function descVacina_(o) {
+  return (o.name || 'Vacina') + ' (' + (o.who || '') + (o.date ? ', ' + o.date : '') + ')';
+}
+function novaVacina(pin, doc, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let id;
+  try {
+    const sh = folha_().getSheetByName('Vacinas');
+    id = proximoId_(sh, 'VAC');
+    const o = { id, status: 'Administrada', updatedAt: agora_(), updatedBy: quem || '' };
+    VAC_EDITAVEIS.forEach(k => { if (doc && doc[k] !== undefined && doc[k] !== '') o[k] = doc[k]; });
+    linhaNova_(sh, VAC_COLS, o);
+    registar_(id, 'Vacina ' + (o.status === 'Administrada' ? 'registada' : o.status === 'Marcada' ? 'marcada' : 'por tomar') + ': ' + descVacina_(o), quem);
+  } finally { lock.releaseLock(); }
+  return { id, data: lerTudo_() };
+}
+function guardarVacina(pin, id, patch, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Vacinas'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    Object.keys(patch || {}).forEach(k => { if (VAC_EDITAVEIS.indexOf(k) >= 0) escrever_(sh, VAC_COLS, row, k, patch[k]); });
+    escrever_(sh, VAC_COLS, row, 'updatedAt', agora_()); escrever_(sh, VAC_COLS, row, 'updatedBy', quem || '');
+    registar_(id, 'Vacina alterada' + (patch && patch.status ? ': ' + patch.status : ''), quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+function apagarVacina(pin, id, quem) {
+  verificar_(pin);
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = folha_().getSheetByName('Vacinas'), row = linhaDe_(sh, id);
+    if (row < 0) throw new Error('Não encontrei ' + id);
+    sh.deleteRow(row);
+    registar_(id, 'Vacina apagada', quem);
+  } finally { lock.releaseLock(); }
+  return lerTudo_();
+}
+
 /* ================= DEFINIÇÕES ================= */
 
 function guardarDefinicoes(pin, d, quem) {
@@ -796,6 +856,16 @@ function resumoAvisos_() {
   const consultas = d.consultas.filter(c => c.status === 'Marcada' && fimDoMes_(c.date) && fimDoMes_(c.date) >= hoje && fimDoMes_(c.date) <= new Date(hoje.getTime() + 8 * 86400000))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .map(c => fmt2(c.date) + (c.time ? ' ' + c.time : '') + ' — ' + (c.what || 'Consulta') + ' (' + (c.who || '') + ')' + (c.place ? ', ' + c.place : ''));
+  const vacinas = [];
+  (d.vacinas || []).forEach(v => {
+    const ini = fimDoMes_(v.date), fim = fimDoMes_(v.until);
+    if (v.status === 'Marcada' && ini && ini >= hoje && ini <= new Date(hoje.getTime() + 8 * 86400000))
+      vacinas.push(fmt2(v.date) + (v.time ? ' ' + v.time : '') + ' — ' + (v.name || 'Vacina') + ' (' + (v.who || '') + ')' + (v.place ? ', ' + v.place : ''));
+    else if (v.status === 'Futura' && fim && fim < hoje)
+      vacinas.push((v.name || 'Vacina') + ' (' + (v.who || '') + ') em atraso desde ' + fmt2(v.until));
+    else if (v.status === 'Futura' && ini && ini <= new Date(hoje.getTime() + 30 * 86400000))
+      vacinas.push((v.name || 'Vacina') + ' (' + (v.who || '') + ') pode ser tomada ' + (ini > hoje ? 'a partir de ' : 'desde ') + fmt2(v.date) + (v.until ? ' até ' + fmt2(v.until) : ''));
+  });
   const lim15 = new Date(hoje.getTime() + 15 * 86400000), receitas = [];
   d.docs.forEach(x => {
     let ln = []; try { ln = JSON.parse(x.lines || '[]'); } catch (e) { }
@@ -807,14 +877,14 @@ function resumoAvisos_() {
       receitas.push((x.title || x.type) + ' (' + (x.who || '') + ') até ' + fmt2(x.until));
     }
   });
-  return { consultas, receitas, expirados, aExpirar, emFalta, compras: d.compras.map(c => c.name + (c.qty ? ' (' + c.qty + ')' : '')), dias: d.defs.diasAviso, emails: d.defs.emails, folha: d.folha };
+  return { consultas, vacinas, receitas, expirados, aExpirar, emFalta, compras: d.compras.map(c => c.name + (c.qty ? ' (' + c.qty + ')' : '')), dias: d.defs.diasAviso, emails: d.defs.emails, folha: d.folha };
 }
 
 /** Corre às segundas de manhã (activador). Também pode ser chamada pela app para um teste. */
 function avisoSemanal(forcar) {
   const r = resumoAvisos_();
   const para = r.emails || Session.getEffectiveUser().getEmail();
-  const total = r.consultas.length + r.receitas.length + r.expirados.length + r.aExpirar.length + r.emFalta.length + r.compras.length;
+  const total = r.consultas.length + r.vacinas.length + r.receitas.length + r.expirados.length + r.aExpirar.length + r.emFalta.length + r.compras.length;
   if (!total && forcar !== true) return { enviado: false, para };
   const sec = (t, a, cor) => a.length ? '<h3 style="margin:18px 0 6px;color:' + cor + '">' + t + ' (' + a.length + ')</h3><ul style="margin:0;padding-left:20px">' +
     a.map(x => '<li>' + String(x).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])) + '</li>').join('') + '</ul>' : '';
@@ -822,6 +892,7 @@ function avisoSemanal(forcar) {
     '<h2 style="color:' + COR + ';margin:0 0 6px">' + NOME_APP + '</h2>' +
     (total ? '' : '<p>Está tudo em dia. Nada fora de prazo, nada a acabar.</p>') +
     sec('Consultas nos próximos dias', r.consultas, COR) +
+    sec('Vacinas', r.vacinas, COR) +
     sec('Documentos que caducam em breve', r.receitas, '#a15c00') +
     sec('Fora de prazo', r.expirados, '#b3261e') +
     sec('Expiram nos próximos ' + r.dias + ' dias', r.aExpirar, '#a15c00') +

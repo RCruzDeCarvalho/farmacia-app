@@ -204,6 +204,12 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .dact{display:flex;gap:10px;justify-content:flex-end}.dact button{min-width:110px}
 .row.crow{display:flex;gap:8px}.row.crow .main{flex:1}
 .subsec{margin-top:4px;margin-left:20px;padding-left:10px;border-left:2px solid var(--line)}.subsec .sech2{font-size:15px;color:var(--muted);min-height:42px;padding:6px 2px;border-bottom-style:dashed}.subsec .secb{padding-top:8px}
+.vac{padding:10px 2px;border-bottom:1px solid var(--line)}.vac:last-child{border-bottom:none}
+.vac .vn{font-weight:600;margin-bottom:6px;line-height:1.3}
+button.pill{border:none;min-height:34px;padding:4px 11px;font-size:13.5px;font-family:var(--mono);cursor:pointer}
+.pill.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.vprox{font-size:14px;color:var(--muted);margin:2px 0 6px}
+.addrow{margin-top:10px}.addrow button{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--accent)}
 .qa.q3{grid-template-columns:repeat(3,1fr)}.qa.q2{grid-template-columns:repeat(2,1fr)}
 .qa-a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;text-align:center;color:var(--ink);text-decoration:none}
 .qa-a .ic{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
@@ -710,6 +716,16 @@ function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada"
   var est=c.status==="Desmarcada"?' <span class="pill bad">Desmarcada</span>':"";
   var kd=c.kind&&c.kind!=="Consulta"&&c.what?' <span class="pill'+(/urg/i.test(c.kind)?" warn":"")+'">'+esc(c.kind)+'</span>':"";
   return '<button class="drow" data-cons="'+esc(c.id)+'"><span class="dia'+(past?" past":"")+'">'+(d?'<b>'+d.getDate()+'</b><span>'+MESES[d.getMonth()]+'</span>':'<span>sem data</span>')+'</span><span><span class="nm">'+esc(c.what||c.kind||"Consulta")+kd+est+'</span><br><span class="dmeta">'+meta+'</span></span><span></span></button>'}
+/* Vacinas como no boletim do SNS: uma linha por vacina, com as datas em etiquetas. */
+function estVac(v){var h=hoje();if(v.status==="Administrada")return "ok";if(v.status==="Marcada")return "on";var f=dataDe(v.until)||dataDe(v.date);return f&&f<h?"bad":"warn"}
+function txtVac(v){if(v.status==="Marcada")return fmtDia(v.date)+(v.time?" "+v.time:"");if(v.status==="Futura")return v.until?"De "+fmtDia(v.date)+" a "+fmtDia(v.until):"A partir de "+fmtDia(v.date);return fmtDia(v.date)||"Sem data"}
+function porTomar(v){return v.status==="Marcada"&&dataDe(v.date)>=hoje()||v.status==="Futura"}
+function boletim(a){var g={};a.forEach(function(v){var n=v.name||"Vacina";(g[n]=g[n]||[]).push(v)});
+  return '<div class="list" style="padding:0 10px">'+Object.keys(g).sort(function(x,y){return x.localeCompare(y,"pt")}).map(function(n){
+    return '<div class="vac"><div class="vn">'+esc(n)+'</div><div class="dchips">'+g[n].sort(function(x,y){return String(x.date).localeCompare(String(y.date))}).map(function(v){var e=estVac(v);
+      return '<button class="pill '+e+'" data-vac="'+esc(v.id)+'" title="'+(e==="ok"?"Administrada":e==="on"?"Marcada":e==="bad"?"Em atraso":"Futura")+'">'+(e==="on"?'<svg class="i" style="width:14px;height:14px"><use href="#i-cal"/></svg> ':"")+esc(txtVac(v))+'</button>'}).join("")+'</div></div>'}).join("")+'</div>'}
+function proxVac(a){var p=a.filter(porTomar).sort(function(x,y){return String(x.date).localeCompare(String(y.date))})[0];if(!p)return "";
+  var e=estVac(p);return '<p class="vprox">'+(e==="bad"?"Em atraso: ":e==="on"?"Marcada: ":"Próxima: ")+esc(p.name||"Vacina")+", "+esc(txtVac(p).replace(/^De /,"de ").replace(/^A partir/,"a partir"))+'</p>'}
 /* Receitas e guias com vários itens: quantos ainda valem, quantos caducam em breve e quantos já caducaram. */
 function estadoLinhas(x){var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}ln=ln.filter(function(l){return dataDe(l.val)});if(ln.length<2)return null;
   var h=hoje(),lim=new Date(h.getTime()+15*864e5),r={ok:[],quase:[],exp:[]};
@@ -729,10 +745,11 @@ function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}
   var nn=ln.map(function(l){return l.n}).filter(Boolean),tit=nn.length>3?nn.slice(0,2).join(" + ")+" e mais "+(nn.length-2):nn.join(" + ");
   return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(tit||x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+rp+'</span><span></span></button>'}
-document.addEventListener("click",function(ev){var t=ev.target.closest("[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp],[data-colarsms],[data-novores]");if(!t)return;
+document.addEventListener("click",function(ev){var t=ev.target.closest("[data-vac],[data-novavac],[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp],[data-colarsms],[data-novores]");if(!t)return;
   if(t.dataset.novores!==undefined){var tp=(S.d.defs.tiposDoc||[]).filter(function(k){return /an[áa]lise/i.test(k)})[0]||(S.d.defs.tiposDoc||[]).filter(function(k){return /exame/i.test(k)})[0]||"Exame";
     fichaDoc(null,true,{type:tp,title:"",date:""});setTimeout(function(){var b=$("#xResBox");if(b)b.scrollIntoView({block:"start"})},80);return}
   if(t.dataset.colarsms!==undefined){colarSms();return}
+  if(t.dataset.vac){fichaVacina(t.dataset.vac);return}if(t.dataset.novavac!==undefined){fichaVacina(null);return}
   if(t.dataset.cons)fichaConsulta(t.dataset.cons);else if(t.dataset.doc)fichaDoc(t.dataset.doc);
   else if(t.dataset.novacons!==undefined)fichaConsulta(null);else if(t.dataset.novodoc!==undefined)fichaDoc(null);
   else if(t.dataset.sp!==undefined){S.sp=t.dataset.sp;S.view="saude";render();scrollTo(0,0)}});
@@ -762,6 +779,13 @@ function vSaude(){
   Object.keys(ca).sort(function(a,b){return b.localeCompare(a)}).forEach(function(a){var g=ca[a],u=g.filter(function(c){return /urg/i.test(c.kind||"")}).length;
     hc+=seccao("cons-"+a,a,pl(g.length,"evento","eventos")+(u?" · "+pl(u,"urgência","urgências"):""),lst(g,consRow),null,true,true)});
   h+=seccao("cons","Consultas",pl(pc.length,"marcada","marcadas"),hc);
+  var vac=(S.d.vacinas||[]).filter(meu),vp=vac.filter(porTomar),hv="";
+  var addv='<div class="addrow"><button data-novavac><svg class="i"><use href="#i-plus"/></svg>Registar ou marcar vacina</button></div>';
+  if(sp)hv=vac.length?proxVac(vac)+boletim(vac):vazio("Ainda não há vacinas de "+esc(sp)+".");
+  else P.forEach(function(p){var g=vac.filter(function(v){return v.who===p});if(!g.length)return;var n=g.filter(porTomar).length;
+    hv+=seccao("vac-"+p,p,n?n+" por tomar":pl(g.length,"vacina","vacinas"),proxVac(g)+boletim(g),null,true,true)});
+  if(!sp&&!vac.length)hv=vazio("Ainda não há vacinas.");
+  h+=seccao("vac","Vacinas",vp.length+" por tomar",hv+addv,null,true);
   var docs=S.d.docs.filter(meu).sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
   var rec=docs.filter(function(x){return tipoDoc(x)==="rec"}),recA=rec.filter(function(x){return !arquivada(x)}),recX=rec.filter(arquivada);
   h+=seccao("rec","Receitas",pl(recA.length,"activa","activas"),recA.length?lst(recA,docRow):vazio("Nenhuma receita activa."));
@@ -804,6 +828,33 @@ function fichaConsulta(id){
      .then(function(nid){prog("");render();fichaConsulta(nid);toast("Guardado.")}).catch(erro)};
   if(!novo)$("#kDel").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas?";return}
     prog("A apagar…");call("apagarConsulta",S.pin,id,S.name).then(function(d){prog("");S.d=d;fecharFicha();render()}).catch(erro)};
+}
+function fichaVacina(id){
+  var c=id?(S.d.vacinas||[]).filter(function(x){return x.id===id})[0]:{who:S.sp||"",status:"Administrada"};if(id&&!c)return fecharFicha();
+  var novo=!id,ag=c.status==="Marcada"?linkAgenda({what:"Vacina: "+(c.name||""),who:c.who,date:c.date,time:c.time,place:c.place,notes:c.notes}):"";
+  var nomes=(S.d.vacinas||[]).map(function(v){return v.name}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).sort();
+  folha('<div class="shd"><h2>'+(novo?"Nova vacina":esc(c.name||"Vacina"))+'</h2><button class="ib primary" id="vSave" aria-label="Guardar" title="Guardar"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
+   '<div class="form"><label class="full">Pessoa'+selPessoa("vWho",c.who)+'</label>'+
+   '<label class="full">Vacina<input id="vName" list="lVac" value="'+esc(c.name)+'" placeholder="ex. Tétano, Gripe, COVID-19"></label>'+
+   '<label class="full">Estado<select id="vStatus">'+[["Administrada","Administrada"],["Marcada","Marcada"],["Futura","Por tomar (prazo do boletim)"]].map(function(x){return '<option value="'+x[0]+'"'+(x[0]===c.status?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select></label>'+
+   '<label class="half"><span id="vLDate">Dia</span><input id="vDate" type="date" value="'+esc(c.date)+'"></label>'+
+   '<label class="half" id="vBTime">Hora<input id="vTime" type="time" value="'+esc(c.time)+'"></label>'+
+   '<label class="half" id="vBUntil">Até<input id="vUntil" type="date" value="'+esc(c.until)+'"></label>'+
+   '<label class="full">Local<input id="vPlace" list="lPlace" value="'+esc(c.place)+'" placeholder="ex. USF, farmácia"></label>'+
+   '<label class="full" id="vBLot">Lote<input id="vLot" value="'+esc(c.lot)+'"></label>'+
+   '<label class="full">Notas<textarea id="vNotes">'+esc(c.notes)+'</textarea></label></div>'+
+   '<datalist id="lVac">'+nomes.map(function(v){return '<option value="'+esc(v)+'">'}).join("")+'</datalist><datalist id="lPlace">'+lista2("consultas","place").map(function(v){return '<option value="'+esc(v)+'">'}).join("")+'</datalist>'+
+   (ag?'<div class="box"><h3>Agenda</h3><a class="link" href="'+ag+'" target="_blank" rel="noopener">Pôr na agenda do Google</a></div>':"")+
+   (novo?"":'<div class="actions"><button class="danger" id="vDel">Apagar vacina</button></div>'),"Vacina");
+  var ajusta=function(){var s=$("#vStatus").value;$("#vBTime").hidden=s!=="Marcada";$("#vBUntil").hidden=s!=="Futura";$("#vBLot").hidden=s!=="Administrada";$("#vLDate").textContent=s==="Futura"?"A partir de":"Dia"};
+  $("#vStatus").onchange=ajusta;ajusta();
+  $("#vSave").onclick=function(){var v=function(s){var e=$(s);return e?e.value.trim():""},s=v("#vStatus");
+    var doc={who:v("#vWho"),name:v("#vName"),status:s,date:v("#vDate"),time:s==="Marcada"?v("#vTime"):"",until:s==="Futura"?v("#vUntil"):"",place:v("#vPlace"),lot:s==="Administrada"?v("#vLot"):"",notes:v("#vNotes")};
+    if(!doc.who){toast("Escolhe a pessoa.");return}if(!doc.name){toast("Escreve que vacina é.");return}
+    prog("A guardar…");(novo?call("novaVacina",S.pin,doc,S.name).then(function(r){S.d=r.data;return r.id}):call("guardarVacina",S.pin,id,doc,S.name).then(function(d){S.d=d;return id}))
+     .then(function(nid){prog("");render();fichaVacina(nid);toast("Guardado.")}).catch(erro)};
+  if(!novo)$("#vDel").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas?";return}
+    prog("A apagar…");call("apagarVacina",S.pin,id,S.name).then(function(d){prog("");S.d=d;fecharFicha();render()}).catch(erro)};
 }
 var docNovos=[],docNovosRes=[],docAlvo=null,docRes=false;
 function vistaDoc(id){
