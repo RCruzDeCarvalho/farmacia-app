@@ -8,14 +8,14 @@
 :root{
   --bg:#f4f6f4;--surface:#ffffff;--surface2:#eef2ef;--ink:#17211d;--muted:#56645e;--line:#d6ddd8;
   --accent:#2f6f5e;--accent-ink:#ffffff;--accent-soft:#dcebe5;
-  --bad:#b3261e;--bad-soft:#fbe4e1;--warn:#9a5800;--warn-soft:#fbecd6;--ok:#2f6f5e;--ok-soft:#e0efe8;
+  --blue:#2f5f8f;--blue-soft:#e2ebf5;--bad:#b3261e;--bad-soft:#fbe4e1;--warn:#9a5800;--warn-soft:#fbecd6;--ok:#2f6f5e;--ok-soft:#e0efe8;
   --r:10px;--f:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
   --dec:cubic-bezier(.2,0,0,1);
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0f1513;--surface:#18201d;--surface2:#1f2925;--ink:#e3ebe7;--muted:#9aaba4;--line:#2c3833;
   --accent:#7cc4ad;--accent-ink:#06231b;--accent-soft:#1d3a31;
-  --bad:#ffb4ab;--bad-soft:#40201c;--warn:#f2bd72;--warn-soft:#3a2a12;--ok:#7cc4ad;--ok-soft:#1d3a31;color-scheme:dark}}
+  --blue:#9cc3ea;--blue-soft:#1d2b3a;--bad:#ffb4ab;--bad-soft:#40201c;--warn:#f2bd72;--warn-soft:#3a2a12;--ok:#7cc4ad;--ok-soft:#1d3a31;color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent}
@@ -62,7 +62,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 
 /* início */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:96px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;min-height:80px}
 .tile b{font-size:30px;font-family:var(--mono);line-height:1.1}
 .tile span{color:var(--muted);font-size:14px}
 .tile.bad b{color:var(--bad)}.tile.warn b{color:var(--warn)}
@@ -179,6 +179,15 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .vlin .ft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .vq{display:flex;align-items:center;gap:6px;margin-left:auto}.vq button{width:36px;height:36px;min-height:0;padding:0;font-size:20px}.vq b{font-family:var(--mono);min-width:2ch;text-align:center}
 .vnotes{white-space:pre-wrap;font-size:14px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;text-align:center;min-height:0}
+.qa .ic{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
+.qa .ic.b{background:var(--blue-soft);color:var(--blue)}.qa .ic.w{background:var(--warn-soft);color:var(--warn)}
+.sech2 .cnt{background:var(--surface2);color:var(--muted)}.sech2 .cnt.on{background:var(--accent-soft);color:var(--ink)}
+.dico.rec{background:var(--accent-soft);color:var(--accent)}.dico.exa{background:var(--blue-soft);color:var(--blue)}
+.tiles>.tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile{position:relative}.tile .ti{position:absolute;top:12px;right:12px;opacity:.55}
+@media (max-width:560px){.tiles{grid-template-columns:1fr 1fr}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -219,6 +228,9 @@ h2.pt{font-size:22px;margin:4px 0 4px}
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.2 8.7A2.2 2.2 0 0 0 6.7 21h10.6a2.2 2.2 0 0 0 1.9-3.3L14 9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-sms" viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
 </svg>
 
@@ -378,11 +390,11 @@ function vInicio(){
   var exp=ms.filter(function(m){return situ(m)==="exp"}),q=ms.filter(function(m){return situ(m)==="quase"}),f=ms.filter(emFalta);
   var h='<h2 class="pt">Olá, '+esc(S.name)+'</h2><p class="intro">'+(ms.length?ms.length+" medicamentos em casa.":"Ainda não há medicamentos. Começa pelo botão Novo medicamento.")+'</p>'+
   '<div class="tiles">'+
-   '<button class="tile'+(exp.length?" bad":"")+'" data-goto="meds:exp"><b>'+exp.length+'</b><span>Fora de prazo</span></button>'+
-   '<button class="tile'+(q.length?" warn":"")+'" data-goto="meds:exp"><b>'+q.length+'</b><span>Expiram em '+S.d.defs.diasAviso+' dias</span></button>'+
-   '<button class="tile" data-goto="meds:falta"><b>'+f.length+'</b><span>Em falta ou a acabar</span></button>'+
-   '<button class="tile" data-goto="compras"><b>'+S.d.compras.length+'</b><span>Na lista de compras</span></button>'+
-   '<button class="tile" data-goto="saude"><b>'+proxConsultas("").length+'</b><span>Consultas marcadas</span></button></div>';
+   '<button class="tile'+(exp.length?" bad":"")+'" data-goto="meds:exp"><b>'+exp.length+'</b><span>Fora de prazo</span><svg class="i ti"><use href="#i-x"/></svg></button>'+
+   '<button class="tile'+(q.length?" warn":"")+'" data-goto="meds:exp"><b>'+q.length+'</b><span>Expiram em '+S.d.defs.diasAviso+' dias</span><svg class="i ti"><use href="#i-clock"/></svg></button>'+
+   '<button class="tile" data-goto="meds:falta"><b>'+f.length+'</b><span>Em falta ou a acabar</span><svg class="i ti"><use href="#i-pill"/></svg></button>'+
+   '<button class="tile" data-goto="compras"><b>'+S.d.compras.length+'</b><span>Na lista de compras</span><svg class="i ti"><use href="#i-cart"/></svg></button>'+
+   '<button class="tile" data-goto="saude"><b>'+proxConsultas("").length+'</b><span>Consultas marcadas</span><svg class="i ti"><use href="#i-cal"/></svg></button></div>';
   var pc=proxConsultas("").filter(function(c){var d=dataDe(c.date);return d&&d<=new Date(hoje().getTime()+30*864e5)});
   if(pc.length)h+='<div class="sech">Próximas consultas</div><div class="list">'+pc.slice(0,5).map(consRow).join("")+'</div>';
   var rc=S.d.docs.filter(function(x){var e=estadoLinhas(x);if(e)return e.quase.length>0;var u=dataDe(x.until);return u&&u>=hoje()&&u<=new Date(hoje().getTime()+15*864e5)});
@@ -665,10 +677,10 @@ function pillsValidade(x){var e=estadoLinhas(x);if(!e)return "";var s="",pl=func
   return s}
 function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   if(im.length){var src=S.fotos[im[0][1]];ic='<span class="dico" data-mini="'+esc(im[0][1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</span>'}
-  else ic='<span class="dico"><svg class="i"><use href="#i-doc"/></svg></span>';
+  else{var td=tipoDoc(x);ic='<span class="dico '+td+'"><svg class="i"><use href="#'+(td==="rec"?"i-pill":td==="exa"?"i-flask":"i-doc")+'"/></svg></span>'}
   var rs=resImgs(x).length+resPdfs(x).length,rp=(rs||x.resText||x.resDate)?' <span class="pill ok">Com resultado</span>':/exame|an[áa]lise/i.test(x.type||"")?' <span class="pill">Sem resultado</span>':"";
   var vp=pillsValidade(x);var u=vp?null:dataDe(x.until);if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
-  var n=im.length+pd.length+resImgs(x).length+resPdfs(x).length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"prestação ":"opção ")+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
+  var n=im.length+pd.length+resImgs(x).length+resPdfs(x).length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"prestação ":"opção ")+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):""].filter(Boolean).map(esc).join(" · ");
   var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}
   var nn=ln.map(function(l){return l.n}).filter(Boolean),tit=nn.length>3?nn.slice(0,2).join(" + ")+" e mais "+(nn.length-2):nn.join(" + ");
   return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(tit||x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+rp+'</span><span></span></button>'}
@@ -687,13 +699,16 @@ function temResultado(x){return !!(resImgs(x).length||resPdfs(x).length||x.resTe
 function exameActivo(x){var v=validades(x),h=hoje();return !temResultado(x)&&(!v.length||v.some(function(d){return d>=h}))}
 var COL={};try{COL=JSON.parse(localStorage.getItem("fc-col")||"{}")}catch(e){}
 function seccao(k,titulo,cont,html,icon,fechadaPorOmissao){var aberta=COL[k]===undefined?!fechadaPorOmissao:COL[k];
-  return '<section class="sec"><button class="sech2" data-col="'+k+'" aria-expanded="'+aberta+'"><svg class="i ch"><use href="#i-chev"/></svg>'+(icon?'<svg class="i"><use href="#'+icon+'"/></svg>':"")+esc(titulo)+'<span class="pill cnt">'+esc(cont)+'</span></button><div class="secb"'+(aberta?"":" hidden")+'>'+html+'</div></section>'}
+  return '<section class="sec"><button class="sech2" data-col="'+k+'" aria-expanded="'+aberta+'"><svg class="i ch"><use href="#i-chev"/></svg>'+(icon?'<svg class="i"><use href="#'+icon+'"/></svg>':"")+esc(titulo)+'<span class="pill cnt'+(/^[1-9]/.test(cont)?" on":"")+'">'+esc(cont)+'</span></button><div class="secb"'+(aberta?"":" hidden")+'>'+html+'</div></section>'}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-col]");if(!b)return;var k=b.dataset.col,ab=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",ab);b.nextElementSibling.hidden=!ab;COL[k]=ab;try{localStorage.setItem("fc-col",JSON.stringify(COL))}catch(x){}});
 function vSaude(){
   var P=S.d.defs.pessoas,sp=S.sp,pl=function(n,a,b){return n+" "+(n===1?a:b)};
-  var h='<h2 class="pt">Saúde</h2><p class="intro">'+(sp?"Consultas, receitas e exames de "+esc(sp)+".":"Consultas, receitas e exames da família. Escolhe uma pessoa para ver só as dela.")+'</p>'+
+  var h='<h2 class="pt">Saúde</h2><p class="intro">'+(sp?"Tudo o que é de "+esc(sp)+".":"De toda a família. Escolhe alguém para ver só o seu.")+'</p>'+
    '<div class="bar"><div class="scroller">'+['<button class="chip" data-sp="" aria-pressed="'+(!sp)+'">Todos</button>'].concat(P.map(function(p){return '<button class="chip" data-sp="'+esc(p)+'" aria-pressed="'+(sp===p)+'">'+esc(p)+'</button>'})).join("")+'</div></div>'+
-   '<div class="actions" style="margin-bottom:6px"><button data-novacons><svg class="i"><use href="#i-cal"/></svg> Nova consulta</button><button data-novodoc><svg class="i"><use href="#i-doc"/></svg> Novo documento</button><button data-novores><svg class="i"><use href="#i-doc"/></svg> Resultado de exame antigo</button><button data-colarsms>Colar SMS</button></div>';
+   '<div class="qa"><button data-novacons><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span>Consulta</button>'+
+   '<button data-novodoc><span class="ic"><svg class="i"><use href="#i-doc"/></svg></span>Receita ou guia</button>'+
+   '<button data-novores><span class="ic b"><svg class="i"><use href="#i-check"/></svg></span>Resultado antigo</button>'+
+   '<button data-colarsms><span class="ic w"><svg class="i"><use href="#i-sms"/></svg></span>Colar SMS</button></div>';
   var lst=function(a,f){return '<div class="list">'+a.map(f).join("")+'</div>'},vazio=function(t){return '<p class="hint">'+t+'</p>'};
   var meu=function(x){return !sp||x.who===sp};
   var pc=proxConsultas(sp),ant=S.d.consultas.filter(function(c){return meu(c)&&pc.indexOf(c)<0}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
