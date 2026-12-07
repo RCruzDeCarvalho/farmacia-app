@@ -179,6 +179,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .vlin .ft{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .vq{display:flex;align-items:center;gap:6px;margin-left:auto}.vq button{width:36px;height:36px;min-height:0;padding:0;font-size:20px}.vq b{font-family:var(--mono);min-width:2ch;text-align:center}
 .vnotes{white-space:pre-wrap;font-size:14px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px;margin:0}.kv dt{color:var(--muted);font-size:13.5px;padding-top:1px}.kv dd{margin:0}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
 .qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;text-align:center;min-height:0}
 .qa .ic{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
@@ -807,7 +808,22 @@ function linkAgenda(c){if(!dataDe(c.date))return "";var d=c.date.replace(/-/g,""
   if(/^\d{2}:\d{2}$/.test(c.time||"")){var t=c.time.replace(":",""),hh=+c.time.slice(0,2),mm=c.time.slice(3),fim=("0"+Math.min(23,hh+1)).slice(-2)+mm;dates=d+"T"+t+"00/"+d+"T"+fim+"00"}
   else{var n=dataDe(c.date);n.setDate(n.getDate()+1);dates=d+"/"+n.getFullYear()+("0"+(n.getMonth()+1)).slice(-2)+("0"+n.getDate()).slice(-2)}
   return "https:\/\/calendar.google.com\/calendar\/render?action=TEMPLATE&ctz=Europe%2FLisbon&text="+encodeURIComponent((c.what||"Consulta")+(c.who?" ("+c.who+")":""))+"&dates="+dates+"&location="+encodeURIComponent(c.place||"")+"&details="+encodeURIComponent(c.notes||"")}
-function fichaConsulta(id){
+function kvs(a){a=a.filter(function(x){return x[1]});return a.length?'<div class="box"><dl class="kv">'+a.map(function(x){return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'}).join("")+'</dl></div>':""}
+function rodapeId(c){return '<p class="hint">'+esc(c.id)+(c.updatedAt?" · alterado a "+esc(c.updatedAt)+(c.updatedBy?" por "+esc(c.updatedBy):""):"")+'</p>'}
+function cabVista(tit,edit){return '<div class="shd"><h2>'+esc(tit)+'</h2><button class="ib" id="'+edit+'" aria-label="Editar" title="Editar"><svg class="i"><use href="#i-edit"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'}
+function vistaConsulta(id){
+  var c=S.d.consultas.filter(function(x){return x.id===id})[0];if(!c)return fecharFicha();
+  var fut=dataDe(c.date)&&dataDe(c.date)>=hoje()&&c.status!=="Desmarcada",ag=fut?linkAgenda(c):"";
+  var st=c.status==="Desmarcada"?'<span class="pill bad">Desmarcada</span>':c.status==="Marcada"&&fut?'<span class="pill on">Marcada</span>':c.status==="Marcada"?'<span class="pill">Marcada</span>':'<span class="pill ok">'+esc(c.status||"Feita")+'</span>';
+  var meta='<div class="vmeta">'+[c.who,c.kind].filter(Boolean).map(esc).join(" · ")+" "+st+'</div>';
+  folha(cabVista(c.what||c.kind||"Consulta","kEdit")+meta+
+    kvs([["Dia",fmtDia(c.date)],["Hora",esc(c.time)],["Local",esc(c.place)]])+
+    (c.notes?'<div class="box"><h3>Notas</h3><div class="vnotes">'+esc(c.notes)+'</div></div>':"")+
+    (ag?'<div class="box"><h3>Agenda</h3><a class="link" href="'+ag+'" target="_blank" rel="noopener">Pôr na agenda do Google</a></div>':"")+rodapeId(c),"Consulta");
+  $("#kEdit").onclick=function(){fichaConsulta(id,true)};
+}
+function fichaConsulta(id,editar){
+  if(id&&!editar)return vistaConsulta(id);
   var c=id?S.d.consultas.filter(function(x){return x.id===id})[0]:{who:S.sp||"",status:"Marcada"};if(id&&!c)return fecharFicha();
   var novo=!id,ag=novo?"":linkAgenda(c);
   folha('<div class="shd"><h2>'+(novo?"Nova consulta":esc(c.what||"Consulta"))+'</h2><button class="ib primary" id="kSave" aria-label="'+(novo?"Marcar consulta":"Guardar alterações")+'" title="'+(novo?"Marcar consulta":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
@@ -829,7 +845,21 @@ function fichaConsulta(id){
   if(!novo)$("#kDel").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas?";return}
     prog("A apagar…");call("apagarConsulta",S.pin,id,S.name).then(function(d){prog("");S.d=d;fecharFicha();render()}).catch(erro)};
 }
-function fichaVacina(id){
+function vistaVacina(id){
+  var c=(S.d.vacinas||[]).filter(function(x){return x.id===id})[0];if(!c)return fecharFicha();
+  var e=estVac(c),st='<span class="pill '+e+'">'+(e==="ok"?"Administrada":e==="on"?"Marcada":e==="bad"?"Em atraso":"Por tomar")+'</span>';
+  var ag=c.status==="Marcada"&&dataDe(c.date)>=hoje()?linkAgenda({what:"Vacina: "+(c.name||""),who:c.who,date:c.date,time:c.time,place:c.place,notes:c.notes}):"";
+  var outras=(S.d.vacinas||[]).filter(function(v){return v.who===c.who&&v.name===c.name&&v.id!==c.id}).sort(function(a,b){return String(a.date).localeCompare(String(b.date))});
+  folha(cabVista(c.name||"Vacina","vEdit")+'<div class="vmeta">'+esc(c.who||"")+" "+st+'</div>'+
+    kvs((String(c.name||"").length>34?[["Vacina",esc(c.name)]]:[]).concat(c.status==="Futura"?[["A partir de",fmtDia(c.date)],["Até",fmtDia(c.until)],["Local",esc(c.place)]]:[["Dia",fmtDia(c.date)],["Hora",c.status==="Marcada"?esc(c.time):""],["Local",esc(c.place)],["Lote",esc(c.lot)]]))+
+    (outras.length?'<div class="box"><h3>Outras doses</h3><div class="dchips">'+outras.map(function(v){return '<button class="pill '+estVac(v)+'" data-vac="'+esc(v.id)+'">'+esc(txtVac(v))+'</button>'}).join("")+'</div></div>':"")+
+    (c.notes?'<div class="box"><h3>Notas</h3><div class="vnotes">'+esc(c.notes)+'</div></div>':"")+
+    (ag?'<div class="box"><h3>Agenda</h3><a class="link" href="'+ag+'" target="_blank" rel="noopener">Pôr na agenda do Google</a></div>':"")+rodapeId(c),"Vacina");
+  $("#vEdit").onclick=function(){fichaVacina(id,true)};
+  $$(".sheet [data-vac]").forEach(function(b){b.onclick=function(){vistaVacina(b.dataset.vac)}});
+}
+function fichaVacina(id,editar){
+  if(id&&!editar)return vistaVacina(id);
   var c=id?(S.d.vacinas||[]).filter(function(x){return x.id===id})[0]:{who:S.sp||"",status:"Administrada"};if(id&&!c)return fecharFicha();
   var novo=!id,ag=c.status==="Marcada"?linkAgenda({what:"Vacina: "+(c.name||""),who:c.who,date:c.date,time:c.time,place:c.place,notes:c.notes}):"";
   var nomes=(S.d.vacinas||[]).map(function(v){return v.name}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).sort();
