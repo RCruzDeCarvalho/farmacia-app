@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> escolha;
+    private String textoRecebido = null;
     private Uri fotoCamara;
     private static final int PEDIDO_FICHEIROS = 7;
 
@@ -125,8 +126,36 @@ public class MainActivity extends Activity {
             if (url != null && url.startsWith("http")) abrirFora(Uri.parse(url));
         });
 
+        receber(getIntent());
         if (estado != null) web.restoreState(estado);
         else web.loadUrl(ENDERECO);
+    }
+
+    /** Texto partilhado de outra app (por exemplo a SMS de uma receita). A página vai buscá-lo. */
+    private void receber(Intent i) {
+        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
+            CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if (t != null && t.length() > 0) textoRecebido = t.toString();
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        receber(i);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
     }
 
     private Intent intentCamara() {
@@ -198,6 +227,13 @@ public class MainActivity extends Activity {
 
     /** Funções chamadas pela página (window.FarmaciaAndroid). */
     class Ponte {
+        @JavascriptInterface
+        public String textoPartilhado() {
+            String t = textoRecebido;
+            textoRecebido = null;
+            return t == null ? "" : t;
+        }
+
         @JavascriptInterface
         public String versao() {
             return BuildConfig.VERSION_NAME;

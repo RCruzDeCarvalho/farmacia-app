@@ -297,7 +297,7 @@ $("#gForm").addEventListener("submit",function(ev){
 });
 function sair(){guardaLS("fc-pin",null);S.pin="";S.d=null;fecharFicha();call("estado").then(function(r){mostraGate(r.configurado)}).catch(function(){mostraGate(true)})}
 $("#btnOut").onclick=sair;
-function entrar(d){S.d=d;$("#gate").hidden=true;$("#loading").hidden=true;$("#app").hidden=false;$("#who").textContent=S.name;render()}
+function entrar(d){S.d=d;$("#gate").hidden=true;$("#loading").hidden=true;$("#app").hidden=false;$("#who").textContent=S.name;render();setTimeout(pedirTextoPartilhado,300)}
 function arranque(){
   var p=leLS("fc-pin"),n=leLS("fc-nome");
   if(p&&n){S.pin=p;S.name=n;call("getData",p).then(entrar).catch(function(){guardaLS("fc-pin",null);call("estado").then(function(r){mostraGate(r.configurado)})});return}
@@ -635,7 +635,8 @@ function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   var u=dataDe(x.until),vp="";if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
   var n=im.length+pd.length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?"opção "+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
   return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+'</span><span></span></button>'}
-document.addEventListener("click",function(ev){var t=ev.target.closest("[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp]");if(!t)return;
+document.addEventListener("click",function(ev){var t=ev.target.closest("[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp],[data-colarsms]");if(!t)return;
+  if(t.dataset.colarsms!==undefined){colarSms();return}
   if(t.dataset.cons)fichaConsulta(t.dataset.cons);else if(t.dataset.doc)fichaDoc(t.dataset.doc);
   else if(t.dataset.novacons!==undefined)fichaConsulta(null);else if(t.dataset.novodoc!==undefined)fichaDoc(null);
   else if(t.dataset.sp!==undefined){S.sp=t.dataset.sp;S.view="saude";render();scrollTo(0,0)}});
@@ -644,7 +645,7 @@ function vSaude(){
   var P=S.d.defs.pessoas,sp=S.sp;
   var h='<h2 class="pt">Saúde</h2><p class="intro">Receitas, exames e consultas de cada pessoa. Os ficheiros ficam privados no teu Drive.</p>'+
    '<div class="bar"><div class="scroller">'+['<button class="chip" data-sp="" aria-pressed="'+(!sp)+'">Todos</button>'].concat(P.map(function(p){return '<button class="chip" data-sp="'+esc(p)+'" aria-pressed="'+(sp===p)+'">'+esc(p)+'</button>'})).join("")+'</div></div>'+
-   '<div class="actions" style="margin-bottom:6px"><button data-novacons><svg class="i"><use href="#i-cal"/></svg> Nova consulta</button><button data-novodoc><svg class="i"><use href="#i-doc"/></svg> Novo documento</button></div>';
+   '<div class="actions" style="margin-bottom:6px"><button data-novacons><svg class="i"><use href="#i-cal"/></svg> Nova consulta</button><button data-novodoc><svg class="i"><use href="#i-doc"/></svg> Novo documento</button><button data-colarsms>Colar SMS</button></div>';
   var pc=proxConsultas(sp);
   h+='<div class="sech">Próximas consultas</div>'+(pc.length?'<div class="list">'+pc.map(consRow).join("")+'</div>':'<p class="hint">Nenhuma consulta marcada'+(sp?" para "+esc(sp):"")+'.</p>');
   var docs=S.d.docs.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
@@ -753,17 +754,21 @@ function pdfjs(){if(pdfjsP)return pdfjsP;var base="https:\/\/cdnjs.cloudflare.co
 function textoPdf(buf){return pdfjs().then(function(L){return L.getDocument({data:buf}).promise}).then(function(doc){var ps=[];for(var i=1;i<=Math.min(doc.numPages,3);i++)ps.push(doc.getPage(i).then(function(p){return p.getTextContent()}));
   return Promise.all(ps).then(function(cs){var linhas=[];cs.forEach(function(c){var g={};c.items.forEach(function(it){if(!it.str)return;var y=Math.round(it.transform[5]/3);(g[y]=g[y]||[]).push(it)});
     Object.keys(g).map(Number).sort(function(a,b){return b-a}).forEach(function(y){linhas.push(g[y].sort(function(a,b){return a.transform[4]-b.transform[4]}).map(function(it){return it.str}).join(" ").replace(/\s+/g," ").trim())})});return linhas})})}
+function isoDe(s){var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=String(s).match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(!m)return "";var y=+m[3];if(y<100)y+=2000;return y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
 function analisarReceita(linhas){
-  var tx=linhas.join("\n"),r={},m;
-  if(m=tx.match(/Acesso(?:\s+e\s+Dispensa)?\s*:?\s*\*?\s*(\d[\d ]{3,9}\d)/i))r.acesso=m[1].replace(/\s/g,"");
-  if(m=tx.match(/Op[çc][ãa]o\s*:?\s*\*?\s*(\d[\d ]{1,7}\d)/i))r.opcao=m[1].replace(/\s/g,"");
-  if(m=tx.match(/prescri[çc][ãa]o\s*n\.?\s*[ºo°]?\s*:?\s*\*?\s*(\d[\d ]{12,45}\d)/i))r.num=m[1].replace(/\s/g,"");
-  if(m=tx.match(/Utente\s*:\s*([A-ZÀ-Ýa-zà-ý][A-ZÀ-Ýa-zà-ý ]{2,90})/))r.utente=m[1].trim();
-  if(m=tx.match(/Data\s*:?\s*(\d{4}-\d{2}-\d{2})/i))r.data=m[1];
-  var meds=[],vals=[];
-  linhas.forEach(function(l){var a=l.match(/^(?:\d{1,2}\s+)?([A-Za-zÀ-ÿ][^,]{2,90}?),\s*([\d.,]+\s*(?:mg|g|ml|mL|UI|U\.I\.|µg|mcg|%)(?:\/[\d.,]*\s*\w+)?)/);if(a&&!/Nome|DCI/.test(a[1]))meds.push(a[1].trim()+" "+a[2].trim());
+  if(typeof linhas==="string")linhas=linhas.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
+  var tx=linhas.join("\n"),r={},m,D="(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[-\\/.]\\d{1,2}[-\\/.]\\d{2,4})";
+  if(m=tx.match(/Acesso[^\d\n]{0,40}(\d[\d ]{3,9}\d)/i))r.acesso=m[1].replace(/\s/g,"");
+  if(m=tx.match(/Op[çc][ãa]o[^\d\n]{0,40}(\d[\d ]{1,7}\d)/i))r.opcao=m[1].replace(/\s/g,"");
+  if(m=tx.match(/(?:prescri[çc][ãa]o|receita|rec\.)[^\d\n]{0,30}(\d[\d ]{12,45}\d)/i))r.num=m[1].replace(/\s/g,"");
+  else if(m=tx.match(/\b(\d{19})\b/))r.num=m[1];
+  if(m=tx.match(/Utente\s*:?\s*([A-ZÀ-Ýa-zà-ý][A-ZÀ-Ýa-zà-ý ]{2,90})/))r.utente=m[1].trim();
+  if(m=tx.match(new RegExp("Data(?: de emiss[ãa]o)?\\s*:?\\s*"+D,"i")))r.data=isoDe(m[1]);
+  var meds=[],vals=[],vm;
+  var reV=new RegExp("(?:Validade|V[áa]lid[ao]s?\\s+at[ée]|Val\\.)[^\\d\\n]{0,30}"+D,"ig");while(vm=reV.exec(tx))vals.push(isoDe(vm[1]));
+  linhas.forEach(function(l){var a=l.match(/^(?:\d{1,2}[\s.)-]+)?([A-Za-zÀ-ÿ][^,:]{2,90}?)[,\s]+([\d.,]+\s*(?:mg|g|ml|mL|UI|U\.I\.|µg|mcg|%)(?:\/[\d.,]*\s*\w+)?)/);if(a&&!/Nome|DCI|Acesso|Op[çc][ãa]o|Receita/i.test(a[1]))meds.push(a[1].trim()+" "+a[2].trim());
     (l.match(/\d{4}-\d{2}-\d{2}/g)||[]).forEach(function(d){if(d!==r.data)vals.push(d)})});
-  r.meds=meds;if(vals.length)r.validade=vals.sort()[0];return r}
+  r.meds=meds.filter(function(x,i,a){return a.indexOf(x)===i});vals=vals.filter(Boolean);if(vals.length)r.validade=vals.sort()[0];return r}
 function lerReceitaPdf(f){return f.arrayBuffer().then(function(b){return textoPdf(new Uint8Array(b))}).then(analisarReceita)}
 function pessoaDoUtente(u){if(!u)return "";var n=norm(u),best="";S.d.defs.pessoas.forEach(function(p){var w=norm(p).split(" ");if(w.every(function(x){return (" "+n+" ").indexOf(" "+x+" ")>=0})&&p.length>best.length)best=p});return best}
 function preencherReceita(r){
@@ -775,6 +780,22 @@ function preencherReceita(r){
   var d=$("#xDate");if(d&&r.data&&d.value!==r.data&&(!docAlvo||!d.value)){d.value=r.data;feito.push("data")}
   var tp=$("#xType");if(tp&&[].some.call(tp.options,function(o){return o.value==="Receita"}))tp.value="Receita";
   if(feito.length)toast("Li a receita e preenchi: "+feito.join(", ")+"."+(docAlvo?" Carrega na disquete para gravar.":""),5000)}
+function receitaDeTexto(texto){
+  var r=analisarReceita(texto);S.view="saude";render();fichaDoc(null);
+  var n=$("#xNotes");if(n)n.value=texto.trim();
+  if(r.acesso||r.opcao||r.num){preencherReceita(r);if(!$("#xTitle").value)$("#xTitle").value="Receita";}
+  else toast("Não encontrei códigos neste texto. Ficou nas notas, podes preencher à mão.",5000)}
+function pedirTextoPartilhado(){if(!S.pin||!S.d)return;pedirTopo({type:"fc-pending"}).then(function(r){if(r&&r.text&&r.text.trim())receitaDeTexto(r.text)}).catch(function(){})}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)pedirTextoPartilhado()});
+setInterval(function(){if(!document.hidden)pedirTextoPartilhado()},4000);
+function colarSms(){
+  folha('<div class="shd"><h2>Colar a SMS da receita</h2><button class="ib primary" id="smsOk" aria-label="Ler" title="Ler"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
+   '<p class="hint">Na app de Mensagens, carrega na SMS da receita e copia. Depois cola aqui. Na app Android também podes partilhar a SMS directamente para a Farmácia de Casa.</p>'+
+   '<label>Texto da SMS<textarea id="smsTx" rows="8" placeholder="Cola aqui a mensagem"></textarea></label>'+
+   '<div class="actions"><button id="smsPaste">Colar da área de transferência</button></div>',"Colar SMS");
+  $("#smsOk").onclick=function(){var v=$("#smsTx").value;if(!v.trim()){toast("Cola primeiro o texto.");return}receitaDeTexto(v)};
+  $("#smsPaste").onclick=function(){try{navigator.clipboard.readText().then(function(v){$("#smsTx").value=v},function(){toast("Não deu para ler a área de transferência. Carrega no campo e cola.")})}catch(e){toast("Carrega no campo e cola.")}};
+  setTimeout(function(){$("#smsTx").focus()},50)}
 function copiarTxt(t){var ok=function(){toast("Copiado: "+t)};try{navigator.clipboard.writeText(t).then(ok,function(){prompt("Copia:",t)})}catch(e){prompt("Copia:",t)}}
 
 /* ---------- histórico ---------- */

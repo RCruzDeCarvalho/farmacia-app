@@ -42,13 +42,14 @@
   // abrir o menu de partilha nem outras janelas, por isso pede a esta página que o faça.
   addEventListener('message', async e => {
     const d = e.data || {};
-    if (d.type !== 'fc-share' && d.type !== 'fc-open') return;
+    if (d.type !== 'fc-share' && d.type !== 'fc-open' && d.type !== 'fc-pending') return;
     let host = ''; try { host = new URL(e.origin).hostname; } catch (_) {}
     if (!/\.googleusercontent\.com$/.test(host)) return;
     const reply = extra => { try { e.source.postMessage(Object.assign({ type: d.type + '-r', id: d.id }, extra), e.origin); } catch (_) {} };
     reply({ ack: true });
     const A = window.FarmaciaAndroid;
     try {
+      if (d.type === 'fc-pending') return reply({ ok: true, done: true, text: A && A.textoPartilhado ? String(A.textoPartilhado() || '') : '' });
       if (d.type === 'fc-open') {
         if (A && A.abrirFicheiro) return reply({ ok: !!A.abrirFicheiro(String(d.url || ''), String(d.name || 'documento.pdf')), done: true });
         const blob = await (await fetch(d.url)).blob();
