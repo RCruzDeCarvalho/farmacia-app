@@ -27,9 +27,10 @@ const COMPRA_COLS = [
 
 const DOC_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['type', 'Tipo'], ['title', 'Título'], ['date', 'Data'], ['until', 'Válida até'],
-  ['notes', 'Notas'], ['files', 'Ficheiros'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
+  ['notes', 'Notas'], ['files', 'Ficheiros'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por'],
+  ['rxNum', 'N.º da receita'], ['rxAccess', 'Código de acesso'], ['rxOption', 'Código de opção']
 ];
-const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes'];
+const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption'];
 const CONS_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['date', 'Data'], ['time', 'Hora'], ['what', 'Especialidade ou médico'], ['place', 'Local'],
   ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
@@ -93,6 +94,17 @@ function cabecalho_(sh, nomes) {
   sh.setFrozenRows(1);
 }
 
+/** Junta ao fim do cabeçalho as colunas que versões novas da app acrescentaram. */
+function garantirColunas_(sh, cols) {
+  const n = Math.max(1, sh.getLastColumn());
+  const head = sh.getRange(1, 1, 1, n).getValues()[0].map(String);
+  const faltam = cols.map(c => c[1]).filter(h => head.indexOf(h) < 0);
+  if (!faltam.length) return;
+  const c0 = head.filter(String).length + 1;
+  sh.getRange(1, c0, 1, faltam.length).setValues([faltam]).setFontWeight('bold').setBackground(COR).setFontColor('#ffffff');
+  sh.getRange(2, c0, 499, faltam.length).setNumberFormat('@');
+}
+
 function folha_() {
   const p = props_();
   let ss = null;
@@ -119,6 +131,7 @@ function folha_() {
   if (!ss.getSheetByName('Compras')) cabecalho_(ss.insertSheet('Compras'), COMPRA_COLS.map(c => c[1]));
   if (!ss.getSheetByName('Historico')) cabecalho_(ss.insertSheet('Historico'), ['Data', 'ID', 'Alteração', 'Quem']);
   if (!ss.getSheetByName('Documentos')) cabecalho_(ss.insertSheet('Documentos'), DOC_COLS.map(c => c[1]));
+  garantirColunas_(ss.getSheetByName('Documentos'), DOC_COLS);
   if (!ss.getSheetByName('Consultas')) cabecalho_(ss.insertSheet('Consultas'), CONS_COLS.map(c => c[1]));
   if (!ss.getSheetByName('Definicoes')) {
     const sh = ss.insertSheet('Definicoes');
