@@ -757,8 +757,17 @@ function resumoAvisos_() {
   const consultas = d.consultas.filter(c => c.status === 'Marcada' && fimDoMes_(c.date) && fimDoMes_(c.date) >= hoje && fimDoMes_(c.date) <= new Date(hoje.getTime() + 8 * 86400000))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .map(c => fmt2(c.date) + (c.time ? ' ' + c.time : '') + ' — ' + (c.what || 'Consulta') + ' (' + (c.who || '') + ')' + (c.place ? ', ' + c.place : ''));
-  const receitas = d.docs.filter(x => x.until && fimDoMes_(x.until) && fimDoMes_(x.until) >= hoje && fimDoMes_(x.until) <= new Date(hoje.getTime() + 15 * 86400000))
-    .map(x => (x.title || x.type) + ' (' + (x.who || '') + ') até ' + fmt2(x.until));
+  const lim15 = new Date(hoje.getTime() + 15 * 86400000), receitas = [];
+  d.docs.forEach(x => {
+    let ln = []; try { ln = JSON.parse(x.lines || '[]'); } catch (e) { }
+    ln = ln.filter(l => fimDoMes_(l.val));
+    if (ln.length) {
+      ln.filter(l => fimDoMes_(l.val) >= hoje && fimDoMes_(l.val) <= lim15)
+        .forEach(l => receitas.push(l.n + ' — ' + (x.type || 'Documento') + ' de ' + (x.who || '') + ', até ' + fmt2(l.val)));
+    } else if (x.until && fimDoMes_(x.until) && fimDoMes_(x.until) >= hoje && fimDoMes_(x.until) <= lim15) {
+      receitas.push((x.title || x.type) + ' (' + (x.who || '') + ') até ' + fmt2(x.until));
+    }
+  });
   return { consultas, receitas, expirados, aExpirar, emFalta, compras: d.compras.map(c => c.name + (c.qty ? ' (' + c.qty + ')' : '')), dias: d.defs.diasAviso, emails: d.defs.emails, folha: d.folha };
 }
 

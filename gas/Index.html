@@ -369,7 +369,7 @@ function vInicio(){
    '<button class="tile" data-goto="saude"><b>'+proxConsultas("").length+'</b><span>Consultas marcadas</span></button></div>';
   var pc=proxConsultas("").filter(function(c){var d=dataDe(c.date);return d&&d<=new Date(hoje().getTime()+30*864e5)});
   if(pc.length)h+='<div class="sech">Próximas consultas</div><div class="list">'+pc.slice(0,5).map(consRow).join("")+'</div>';
-  var rc=S.d.docs.filter(function(x){var u=dataDe(x.until);return u&&u>=hoje()&&u<=new Date(hoje().getTime()+15*864e5)});
+  var rc=S.d.docs.filter(function(x){var e=estadoLinhas(x);if(e)return e.quase.length>0;var u=dataDe(x.until);return u&&u>=hoje()&&u<=new Date(hoje().getTime()+15*864e5)});
   if(rc.length)h+='<div class="sech">Caducam em breve</div><div class="list">'+rc.map(docRow).join("")+'</div>';
   if(S.d.defs.pessoas.length)h+='<div class="sech">De quem</div><div class="people">'+S.d.defs.pessoas.map(function(p){var n=ms.filter(function(m){return pessoasDe(m).indexOf(p)>=0}).length;return '<button class="chip" data-pessoa="'+esc(p)+'">'+esc(p)+' · '+n+'</button>'}).join("")+'</div>';
   if(exp.length)h+='<div class="sech">Fora de prazo</div><p class="hint" style="margin-bottom:8px">Entregar no contentor Valormed de uma farmácia e marcar como deitado fora na ficha.</p><div class="list">'+exp.map(rowHtml).join("")+'</div>';
@@ -637,11 +637,21 @@ function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada"
   var meta=[c.time,c.who,c.place].filter(Boolean).map(esc).join(" · ");
   var est=c.status&&c.status!=="Marcada"?' <span class="pill'+(c.status==="Desmarcada"?" bad":"")+'">'+esc(c.status)+'</span>':"";
   return '<button class="drow" data-cons="'+esc(c.id)+'"><span class="dia'+(past?" past":"")+'">'+(d?'<b>'+d.getDate()+'</b><span>'+MESES[d.getMonth()]+'</span>':'<span>sem data</span>')+'</span><span><span class="nm">'+esc(c.what||"Consulta")+est+'</span><br><span class="dmeta">'+meta+'</span></span><span></span></button>'}
+/* Receitas e guias com vários itens: quantos ainda valem, quantos caducam em breve e quantos já caducaram. */
+function estadoLinhas(x){var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}ln=ln.filter(function(l){return dataDe(l.val)});if(ln.length<2)return null;
+  var h=hoje(),lim=new Date(h.getTime()+15*864e5),r={ok:[],quase:[],exp:[]};
+  ln.forEach(function(l){var d=dataDe(l.val);(d<h?r.exp:d<=lim?r.quase:r.ok).push(l.val)});return r}
+function porData(a){var g={};a.forEach(function(v){g[v]=(g[v]||0)+1});return Object.keys(g).sort().map(function(k){return [k,g[k]]})}
+function pillsValidade(x){var e=estadoLinhas(x);if(!e)return "";var s="",pl=function(n,um,v){return n+" "+(n===1?um:v)};
+  if(e.ok.length){var d=porData(e.ok);s+='<span class="pill ok">'+pl(e.ok.length,"válido","válidos")+(d.length===1?" até "+fmtDia(d[0][0]):" até "+fmtDia(d[d.length-1][0]))+'</span> '}
+  porData(e.quase).forEach(function(g){s+='<span class="pill warn">'+pl(g[1],"caduca","caducam")+' a '+fmtDia(g[0])+'</span> '});
+  porData(e.exp).forEach(function(g){s+='<span class="pill bad">'+pl(g[1],"caducou","caducaram")+' a '+fmtDia(g[0])+'</span> '});
+  return s}
 function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   if(im.length){var src=S.fotos[im[0][1]];ic='<span class="dico" data-mini="'+esc(im[0][1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</span>'}
   else ic='<span class="dico"><svg class="i"><use href="#i-doc"/></svg></span>';
   var rs=resImgs(x).length+resPdfs(x).length,rp=(rs||x.resText||x.resDate)?' <span class="pill ok">Com resultado</span>':/exame|an[áa]lise/i.test(x.type||"")?' <span class="pill">Sem resultado</span>':"";
-  var u=dataDe(x.until),vp="";if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
+  var vp=pillsValidade(x);var u=vp?null:dataDe(x.until);if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
   var n=im.length+pd.length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"prestação ":"opção ")+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
   var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}
   var nn=ln.map(function(l){return l.n}).filter(Boolean),tit=nn.length>3?nn.slice(0,2).join(" + ")+" e mais "+(nn.length-2):nn.join(" + ");
