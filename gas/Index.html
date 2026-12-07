@@ -202,6 +202,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .dstep input{width:110px;text-align:center;font-size:24px;font-family:var(--mono);padding:8px}
 .dact{display:flex;gap:10px;justify-content:flex-end}.dact button{min-width:110px}
 .row.crow{display:flex;gap:8px}.row.crow .main{flex:1}
+.subsec{margin-top:4px}.subsec .sech2{font-size:15px;min-height:42px;padding:6px 2px;border-bottom-style:dashed}.subsec .secb{padding-top:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -733,8 +734,8 @@ function arquivada(x){if(tipoDoc(x)!=="rec")return false;var v=validades(x),h=ho
 function temResultado(x){return !!(resImgs(x).length||resPdfs(x).length||x.resText||x.resDate)}
 function exameActivo(x){var v=validades(x),h=hoje();return !temResultado(x)&&(!v.length||v.some(function(d){return d>=h}))}
 var COL={};try{COL=JSON.parse(localStorage.getItem("fc-col")||"{}")}catch(e){}
-function seccao(k,titulo,cont,html,icon,fechadaPorOmissao){var aberta=COL[k]===undefined?!fechadaPorOmissao:COL[k];
-  return '<section class="sec"><button class="sech2" data-col="'+k+'" aria-expanded="'+aberta+'"><svg class="i ch"><use href="#i-chev"/></svg>'+(icon?'<svg class="i"><use href="#'+icon+'"/></svg>':"")+esc(titulo)+'<span class="pill cnt'+(/^[1-9]/.test(cont)?" on":"")+'">'+esc(cont)+'</span></button><div class="secb"'+(aberta?"":" hidden")+'>'+html+'</div></section>'}
+function seccao(k,titulo,cont,html,icon,fechadaPorOmissao,sub){var aberta=COL[k]===undefined?!fechadaPorOmissao:COL[k];
+  return '<section class="sec'+(sub?" subsec":"")+'"><button class="sech2" data-col="'+k+'" aria-expanded="'+aberta+'"><svg class="i ch"><use href="#i-chev"/></svg>'+(icon?'<svg class="i"><use href="#'+icon+'"/></svg>':"")+esc(titulo)+'<span class="pill cnt'+(/^[1-9]/.test(cont)?" on":"")+'">'+esc(cont)+'</span></button><div class="secb"'+(aberta?"":" hidden")+'>'+html+'</div></section>'}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-col]");if(!b)return;var k=b.dataset.col,ab=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",ab);b.nextElementSibling.hidden=!ab;COL[k]=ab;try{localStorage.setItem("fc-col",JSON.stringify(COL))}catch(x){}});
 function vSaude(){
   var P=S.d.defs.pessoas,sp=S.sp,pl=function(n,a,b){return n+" "+(n===1?a:b)};
@@ -752,7 +753,11 @@ function vSaude(){
   var rec=docs.filter(function(x){return tipoDoc(x)==="rec"}),recA=rec.filter(function(x){return !arquivada(x)}),recX=rec.filter(arquivada);
   h+=seccao("rec","Receitas",pl(recA.length,"activa","activas"),recA.length?lst(recA,docRow):vazio("Nenhuma receita activa."));
   var exa=docs.filter(function(x){return tipoDoc(x)==="exa"}),exaA=exa.filter(exameActivo);
-  h+=seccao("exa","Exames e análises",pl(exaA.length,"por fazer","por fazer"),exa.length?lst(exa,docRow):vazio("Nenhum exame."));
+  var anos={};exa.forEach(function(x){var a=String(x.resDate||x.date||"").slice(0,4);if(!/^\d{4}$/.test(a))a="Sem data";(anos[a]=anos[a]||[]).push(x)});
+  var anoAct=String(new Date().getFullYear()),hx="";
+  Object.keys(anos).sort(function(a,b){return b.localeCompare(a)}).forEach(function(a){var g=anos[a],f=g.filter(temResultado).length,pf=g.filter(exameActivo).length;
+    hx+=seccao("exa-"+a,a,[f?pl(f,"feito","feitos"):"",pf?pf+" por fazer":""].filter(Boolean).join(" · ")||pl(g.length,"exame","exames"),lst(g,docRow),null,a!==anoAct,true)});
+  h+=seccao("exa","Exames e análises",pl(exaA.length,"por fazer","por fazer"),exa.length?hx:vazio("Nenhum exame."));
   var out=docs.filter(function(x){return tipoDoc(x)==="out"});
   if(out.length)h+=seccao("out","Outros documentos",String(out.length),lst(out,docRow));
   if(recX.length)h+=seccao("arq","Receitas arquivadas",String(recX.length),'<p class="hint" style="margin-bottom:8px">Receitas em que já caducaram todos os medicamentos.</p>'+lst(recX,docRow),"i-box",true);
