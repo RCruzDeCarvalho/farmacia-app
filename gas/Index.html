@@ -706,9 +706,10 @@ function resPdfs(d){return String(d.files||"").split(",").filter(function(e){ret
 function imagensDoc(d){return String(d.files||"").split(",").filter(function(e){return /^i:/.test(e)}).map(function(e){return e.split(":").slice(1)})}
 function pdfsDoc(d){return String(d.files||"").split(",").filter(function(e){return /^p:/.test(e)}).map(function(e){return e.slice(2)})}
 function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada";
-  var meta=[c.time,c.who,c.place].filter(Boolean).map(esc).join(" · ");
-  var est=c.status&&c.status!=="Marcada"?' <span class="pill'+(c.status==="Desmarcada"?" bad":"")+'">'+esc(c.status)+'</span>':"";
-  return '<button class="drow" data-cons="'+esc(c.id)+'"><span class="dia'+(past?" past":"")+'">'+(d?'<b>'+d.getDate()+'</b><span>'+MESES[d.getMonth()]+'</span>':'<span>sem data</span>')+'</span><span><span class="nm">'+esc(c.what||"Consulta")+est+'</span><br><span class="dmeta">'+meta+'</span></span><span></span></button>'}
+  var meta=[c.time,S.sp?"":c.who,c.place].filter(Boolean).map(esc).join(" · ");
+  var est=c.status==="Desmarcada"?' <span class="pill bad">Desmarcada</span>':"";
+  var kd=c.kind&&c.kind!=="Consulta"&&c.what?' <span class="pill'+(/urg/i.test(c.kind)?" warn":"")+'">'+esc(c.kind)+'</span>':"";
+  return '<button class="drow" data-cons="'+esc(c.id)+'"><span class="dia'+(past?" past":"")+'">'+(d?'<b>'+d.getDate()+'</b><span>'+MESES[d.getMonth()]+'</span>':'<span>sem data</span>')+'</span><span><span class="nm">'+esc(c.what||c.kind||"Consulta")+kd+est+'</span><br><span class="dmeta">'+meta+'</span></span><span></span></button>'}
 /* Receitas e guias com vários itens: quantos ainda valem, quantos caducam em breve e quantos já caducaram. */
 function estadoLinhas(x){var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}ln=ln.filter(function(l){return dataDe(l.val)});if(ln.length<2)return null;
   var h=hoje(),lim=new Date(h.getTime()+15*864e5),r={ok:[],quase:[],exp:[]};
@@ -756,7 +757,11 @@ function vSaude(){
   var lst=function(a,f){return '<div class="list">'+a.map(f).join("")+'</div>'},vazio=function(t){return '<p class="hint">'+t+'</p>'};
   var meu=function(x){return !sp||x.who===sp};
   var pc=proxConsultas(sp),ant=S.d.consultas.filter(function(c){return meu(c)&&pc.indexOf(c)<0}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
-  h+=seccao("cons","Consultas",pl(pc.length,"marcada","marcadas"),(pc.length?lst(pc,consRow):vazio("Nenhuma consulta marcada."))+(sp&&ant.length?'<div class="sub2">Anteriores</div>'+lst(ant,consRow):""));
+  var ca={};ant.forEach(function(c){var a=String(c.date||"").slice(0,4);if(!/^\d{4}$/.test(a))a="Sem data";(ca[a]=ca[a]||[]).push(c)});
+  var hc=(pc.length?lst(pc,consRow):vazio("Nenhuma consulta marcada."));
+  Object.keys(ca).sort(function(a,b){return b.localeCompare(a)}).forEach(function(a){var g=ca[a],u=g.filter(function(c){return /urg/i.test(c.kind||"")}).length;
+    hc+=seccao("cons-"+a,a,pl(g.length,"evento","eventos")+(u?" · "+pl(u,"urgência","urgências"):""),lst(g,consRow),null,true,true)});
+  h+=seccao("cons","Consultas",pl(pc.length,"marcada","marcadas"),hc);
   var docs=S.d.docs.filter(meu).sort(function(a,b){return String(b.date).localeCompare(String(a.date))});
   var rec=docs.filter(function(x){return tipoDoc(x)==="rec"}),recA=rec.filter(function(x){return !arquivada(x)}),recX=rec.filter(arquivada);
   h+=seccao("rec","Receitas",pl(recA.length,"activa","activas"),recA.length?lst(recA,docRow):vazio("Nenhuma receita activa."));
@@ -784,6 +789,7 @@ function fichaConsulta(id){
   folha('<div class="shd"><h2>'+(novo?"Nova consulta":esc(c.what||"Consulta"))+'</h2><button class="ib primary" id="kSave" aria-label="'+(novo?"Marcar consulta":"Guardar alterações")+'" title="'+(novo?"Marcar consulta":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
    '<div class="form"><label class="full">Pessoa'+selPessoa("kWho",c.who)+'</label>'+
    '<label class="half">Dia<input id="kDate" type="date" value="'+esc(c.date)+'"></label><label class="half">Hora<input id="kTime" type="time" value="'+esc(c.time)+'"></label>'+
+   '<label class="full">Tipo<select id="kKind">'+opt(["Consulta","Teleconsulta","Urgência","Enfermagem","SNS 24","Internamento","Hospital de Dia","Bloco Operatório","Exame","Outro"],c.kind||"Consulta")+'</select></label>'+
    '<label class="full">Especialidade ou médico<input id="kWhat" list="lWhat" value="'+esc(c.what)+'" placeholder="ex. Pediatria, Dra. Ana"></label>'+
    '<label class="full">Local<input id="kPlace" list="lPlace" value="'+esc(c.place)+'" placeholder="ex. Centro de Saúde, PIN"></label>'+
    '<label class="full">Notas<textarea id="kNotes" placeholder="ex. levar o boletim de vacinas, perguntas a fazer">'+esc(c.notes)+'</textarea></label>'+
@@ -792,7 +798,7 @@ function fichaConsulta(id){
    (novo?"":'<div class="box"><h3>Agenda</h3>'+(ag?'<a class="link" href="'+ag+'" target="_blank" rel="noopener">Pôr na agenda do Google</a><p class="hint">Abre o Google Calendar já preenchido. Só tens de guardar.</p>':'<p class="hint">Põe o dia para poderes juntar à agenda.</p>')+'</div>'+
     '<div class="actions"><button class="danger" id="kDel">Apagar consulta</button></div>'),"Consulta");
   $("#kSave").onclick=function(){var v=function(s){var e=$(s);return e?e.value.trim():undefined};
-    var doc={who:v("#kWho"),date:v("#kDate"),time:v("#kTime"),what:v("#kWhat"),place:v("#kPlace"),notes:v("#kNotes")};if(!novo)doc.status=v("#kStatus");
+    var doc={who:v("#kWho"),date:v("#kDate"),time:v("#kTime"),kind:v("#kKind"),what:v("#kWhat"),place:v("#kPlace"),notes:v("#kNotes")};if(!novo)doc.status=v("#kStatus");
     if(!doc.who){toast("Escolhe a pessoa.");return}if(!doc.date&&!doc.what){toast("Põe pelo menos o dia ou a especialidade.");return}
     prog("A guardar…");(novo?call("novaConsulta",S.pin,doc,S.name).then(function(r){S.d=r.data;return r.id}):call("guardarConsulta",S.pin,id,doc,S.name).then(function(d){S.d=d;return id}))
      .then(function(nid){prog("");render();fichaConsulta(nid);toast("Guardado.")}).catch(erro)};

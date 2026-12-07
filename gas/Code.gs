@@ -35,9 +35,10 @@ const DOC_COLS = [
 const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption', 'lines', 'resDate', 'resText'];
 const CONS_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['date', 'Data'], ['time', 'Hora'], ['what', 'Especialidade ou médico'], ['place', 'Local'],
-  ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
+  ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por'],
+  ['kind', 'Tipo de evento']
 ];
-const CONS_EDITAVEIS = ['who', 'date', 'time', 'what', 'place', 'notes', 'status'];
+const CONS_EDITAVEIS = ['who', 'date', 'time', 'what', 'place', 'notes', 'status', 'kind'];
 
 const DEF_INICIAIS = {
   pessoas: 'Ricardo, Leonor, Maria Inês, Santiago, Maria Clara, Maria Carmen, Xavier',
@@ -135,6 +136,7 @@ function folha_() {
   if (!ss.getSheetByName('Documentos')) cabecalho_(ss.insertSheet('Documentos'), DOC_COLS.map(c => c[1]));
   garantirColunas_(ss.getSheetByName('Documentos'), DOC_COLS);
   if (!ss.getSheetByName('Consultas')) cabecalho_(ss.insertSheet('Consultas'), CONS_COLS.map(c => c[1]));
+  garantirColunas_(ss.getSheetByName('Consultas'), CONS_COLS);
   if (!ss.getSheetByName('Definicoes')) {
     const sh = ss.insertSheet('Definicoes');
     cabecalho_(sh, ['Chave', 'Valor']);
@@ -251,7 +253,44 @@ function lerTudo_() {
 
 function getData(pin) {
   verificar_(pin);
+  try { importarPendentes_(); } catch (e) { Logger.log('Importação: ' + e.message); }
   return lerTudo_();
+}
+
+/**
+ * Importação única: um ficheiro JSON "Importar consultas…" posto na pasta da app
+ * ({consultas:[{who,date,time,kind,what,place,status,notes}]}) é lido, as consultas
+ * que ainda não existem (mesma pessoa, dia, hora, tipo e especialidade) entram na folha, e o ficheiro vai para o lixo.
+ */
+function importarPendentes_() {
+  const it = pastaBase_().searchFiles('title contains "Importar consultas" and trashed = false');
+  while (it.hasNext()) {
+    const f = it.next();
+    let dados;
+    try { dados = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { continue; }
+    const lista = (dados && dados.consultas) || [];
+    const lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+      const sh = folha_().getSheetByName('Consultas');
+      const ja = {};
+      const chave = c => [c.who, c.date, c.time || '', c.kind || '', c.what || ''].join('|');
+      ler_(sh, CONS_COLS).forEach(c => { ja[chave(c)] = 1; });
+      const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+      let n = 0, max = 0;
+      if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(x => { const k = parseInt(String(x[0]).replace(/^\D+-/, ''), 10); if (k > max) max = k; });
+      const linhas = [];
+      lista.forEach(c => {
+        const k = chave(c);
+        if (ja[k]) return; ja[k] = 1;
+        const o = Object.assign({}, c, { id: 'CST-' + ('00' + (++max)).slice(-3), status: c.status || 'Feita', updatedAt: agora_(), updatedBy: 'Importação SNS 24' });
+        linhas.push(head.map(h => { const col = CONS_COLS.find(x => x[1] === h); return col ? String(o[col[0]] == null ? '' : o[col[0]]) : ''; }));
+        n++;
+      });
+      if (linhas.length) sh.getRange(sh.getLastRow() + 1, 1, linhas.length, head.length).setNumberFormat('@').setValues(linhas);
+      registar_('—', 'Importadas ' + n + ' consultas (' + (dados.origem || f.getName()) + ')', 'Importação');
+    } finally { lock.releaseLock(); }
+    f.setTrashed(true);
+  }
 }
 
 function registar_(id, txt, quem) {
