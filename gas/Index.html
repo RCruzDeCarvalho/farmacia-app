@@ -182,6 +182,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
 .qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;text-align:center;min-height:0}
 .qa .ic{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
+.qa .ic.r{background:var(--bad-soft);color:var(--bad)}.qa button:disabled{opacity:.6}
 .qa .ic.b{background:var(--blue-soft);color:var(--blue)}.qa .ic.w{background:var(--warn-soft);color:var(--warn)}
 .sech2 .cnt{background:var(--surface2);color:var(--muted)}.sech2 .cnt.on{background:var(--accent-soft);color:var(--ink)}
 .dico.rec{background:var(--accent-soft);color:var(--accent)}.dico.exa{background:var(--blue-soft);color:var(--blue)}
@@ -203,6 +204,10 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .dact{display:flex;gap:10px;justify-content:flex-end}.dact button{min-width:110px}
 .row.crow{display:flex;gap:8px}.row.crow .main{flex:1}
 .subsec{margin-top:4px;margin-left:20px;padding-left:10px;border-left:2px solid var(--line)}.subsec .sech2{font-size:15px;color:var(--muted);min-height:42px;padding:6px 2px;border-bottom-style:dashed}.subsec .secb{padding-top:8px}
+.qa.q3{grid-template-columns:repeat(3,1fr)}.qa.q2{grid-template-columns:repeat(2,1fr)}
+.qa-a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.2;text-align:center;color:var(--ink);text-decoration:none}
+.qa-a .ic{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent)}
+.box .qa{margin:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
 .hist{display:flex;flex-direction:column}
@@ -248,6 +253,9 @@ h2.pt{font-size:22px;margin:4px 0 4px}
   <symbol id="i-check" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
   <symbol id="i-cartok" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/><path d="M10 10.5l2 2 3.5-3.5"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
 </svg>
 
@@ -476,7 +484,7 @@ function abrirFicha(id,refresh){
   var quem=pessoasDe(m);
   var gal="";if(!novo){var ps=String(m.photo||"").split(",").filter(Boolean);
     gal='<div class="box"><h3>Fotografias</h3><div class="gal">'+(ps.length?ps.map(function(p){var i=p.split(":"),src=S.fotos[i[1]];return '<div class="g"><button class="th has" data-verfoto="'+esc(i[0])+'" data-mini="'+esc(i[1])+'">'+(src?'<img alt="" src="'+src+'">':"")+'</button><button class="gx" data-rmfoto="'+esc(p)+'" aria-label="Remover fotografia">×</button><button class="link" data-crop="'+esc(p)+'">Recortar</button></div>'}).join(""):'<span class="hint">Sem fotografias. Uma da caixa e outra do rótulo com a validade ajudam muito.</span>')+'</div>'+
-    '<div class="actions"><button id="bCam"><svg class="i"><use href="#i-cam"/></svg> Tirar fotografia</button><button id="bGal">Escolher do telemóvel</button></div></div>'}
+    '<div class="qa q2"><button id="bCam"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span>Tirar fotografia</button><button id="bGal"><span class="ic b"><svg class="i"><use href="#i-img"/></svg></span>Do telemóvel</button></div></div>'}
   var sv=situ(m),aviso="";
   if(!novo&&sv==="exp")aviso='<div class="banner bad">Fora de prazo desde '+esc(fmtExp(m))+'. Entrega-o no contentor Valormed de uma farmácia.</div>';
   else if(!novo&&sv==="quase")aviso='<div class="banner">Expira a '+esc(fmtExp(m))+'.</div>';
@@ -501,11 +509,11 @@ function abrirFicha(id,refresh){
     (novo?"":'<label>Estado<select id="fStatus">'+["Em casa","Acabou","Deitado fora"].map(function(x){return '<option'+(x===m.status?" selected":"")+'>'+x+'</option>'}).join("")+'</select></label>')+
    '</div>'+
    (novo?"":'<div class="box"><h3>Folheto informativo</h3>'+folheto+
-     '<div class="actions"><button id="bPdf">Carregar PDF</button><button id="bLnk">Colar link</button><a class="link" href="'+INFOMED+'" target="_blank" rel="noopener" id="bInfo" style="align-self:center">Procurar no Infomed</a></div>'+
-     '<p class="hint">No Infomed procura pelo nome, abre a ficha e usa o Folheto Informativo. O nome vai para a área de transferência quando tocas em Procurar.</p></div>'+
-   '<div class="box"><h3>Acções</h3><div class="actions">'+
-     (naLista(m.id)?'<span class="hint">Já está na lista de compras.</span>':'<button id="bBuy"><svg class="i"><use href="#i-cart"/></svg> Pôr na lista de compras</button>')+
-     (m.status!=="Deitado fora"?'<button class="danger" id="bBin">Deitado fora</button>':"")+'</div></div>'+
+     '<div class="qa q3"><button id="bPdf"><span class="ic w"><svg class="i"><use href="#i-doc"/></svg></span>Carregar PDF</button><button id="bLnk"><span class="ic b"><svg class="i"><use href="#i-link"/></svg></span>Colar link</button><a class="qa-a" href="'+INFOMED+'" target="_blank" rel="noopener" id="bInfo"><span class="ic"><svg class="i"><use href="#i-search"/></svg></span>Infomed</a></div>'+
+     '<p class="hint">Ao tocar em Infomed, o nome do medicamento fica copiado para colares na pesquisa.</p></div>'+
+   '<div class="box"><h3>Acções</h3><div class="qa q2">'+
+     (naLista(m.id)?'<button disabled><span class="ic"><svg class="i"><use href="#i-cartok"/></svg></span>Já está na lista</button>':'<button id="bBuy"><span class="ic"><svg class="i"><use href="#i-cart"/></svg></span>Pôr na lista de compras</button>')+
+     (m.status!=="Deitado fora"?'<button id="bBin"><span class="ic r"><svg class="i"><use href="#i-trash"/></svg></span><span class="lb">Deitado fora</span></button>':"")+'</div></div>'+
    '<p class="hint">'+esc(m.id)+(m.updatedAt?" · alterado a "+esc(m.updatedAt)+(m.updatedBy?" por "+esc(m.updatedBy):""):"")+'</p>')+
   '</div>';
   var sh=$(".sheet");sh.scrollTop=scroll;if(refresh)sh.style.animation="none";
@@ -523,7 +531,7 @@ function abrirFicha(id,refresh){
       prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{leaflet:u},u?"Link do folheto":"Folheto removido",S.name).then(function(d){prog("");upd(d)}).catch(erro)})};
     $("#bInfo").addEventListener("click",function(){try{navigator.clipboard.writeText(m.name)}catch(e){}});
     if($("#bBuy"))$("#bBuy").onclick=function(){paraCompras(m)};
-    if($("#bBin"))$("#bBin").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas? Fica no histórico";return}
+    if($("#bBin"))$("#bBin").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.querySelector(".lb").textContent="Confirmas? Toca outra vez";return}
       prog("A guardar…");call("guardarMedicamento",S.pin,m.id,{status:"Deitado fora",qty:0},"Deitado fora",S.name).then(function(d){prog("");fecharFicha();upd(d);toast("Marcado como deitado fora.")}).catch(erro)};
   }
   if(novo)setTimeout(function(){$("#fName").focus()},50);
@@ -839,7 +847,7 @@ function fichaDoc(id,editar,pre){
      (x.rxNum?'<button class="code wide" data-cp="'+esc(x.rxNum)+'"><span>'+(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"N.º da guia":"N.º da receita")+'</span><b>'+esc(x.rxNum)+'</b></button>':"")+
      '</div><p class="hint">Toca num código para o copiar.</p></div>':"")+
    '<div class="box"><h3>Ficheiros</h3><div class="files" id="dFiles">'+(fl||'<span class="hint">'+(novo?"Escolhe já os ficheiros. Vão quando guardares.":"Sem ficheiros.")+'</span>')+'</div>'+
-   '<div class="actions"><button id="bdCam"><svg class="i"><use href="#i-cam"/></svg> Fotografia</button><button id="bdImg">Imagens ou printscreens</button><button id="bdPdf">PDF</button></div></div>'+
+   '<div class="qa q3"><button id="bdCam"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span>Fotografia</button><button id="bdImg"><span class="ic b"><svg class="i"><use href="#i-img"/></svg></span>Imagens ou prints</button><button id="bdPdf"><span class="ic w"><svg class="i"><use href="#i-doc"/></svg></span>PDF</button></div></div>'+
    '<div class="form"><label class="half">Pessoa'+selPessoa("xWho",x.who)+'</label><label class="half">Tipo<select id="xType">'+opt(S.d.defs.tiposDoc||[],x.type)+'</select></label>'+
    '<label class="full">Título<input id="xTitle" value="'+esc(x.title)+'" placeholder="ex. Receita do Ben-u-ron, Análises ao sangue"></label>'+
    '<label class="half">Data<input id="xDate" type="date" value="'+esc(x.date)+'"></label><label class="half">Válida até<input id="xUntil" type="date" value="'+esc(x.until)+'"></label>'+
@@ -850,7 +858,7 @@ function fichaDoc(id,editar,pre){
      (novo?'<div class="files" id="rFiles"><span class="hint">Escolhe já os ficheiros do resultado. Vão quando gravares.</span></div>':
      '<div class="files" id="rFiles">'+(resImgs(x).map(function(e){var src=S.fotos[e[1]];return '<div class="fwrap"><button class="th has" style="width:84px;height:84px" data-verfoto="'+esc(e[0])+'" data-mini="'+esc(e[1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</button><button class="gx" data-rmdoc="ri:'+esc(e[0])+':'+esc(e[1])+'" aria-label="Remover">×</button></div>'}).join("")+
        resPdfs(x).map(function(p,i){return '<div class="fwrap"><button class="pdfchip" data-pdf="'+esc(p)+'"><svg class="i"><use href="#i-doc"/></svg> Resultado '+(i+1)+'</button><button class="gx" data-rmdoc="rp:'+esc(p)+'" aria-label="Remover">×</button></div>'}).join("")||'<span class="hint">Ainda sem resultados.</span>')+'</div>'+
-     '')+'<div class="actions"><button type="button" id="brCam"><svg class="i"><use href="#i-cam"/></svg> Fotografia</button><button type="button" id="brImg">Imagens</button><button type="button" id="brPdf">PDF do resultado</button></div>'+
+     '')+'<div class="qa q3"><button type="button" id="brCam"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span>Fotografia</button><button type="button" id="brImg"><span class="ic b"><svg class="i"><use href="#i-img"/></svg></span>Imagens</button><button type="button" id="brPdf"><span class="ic w"><svg class="i"><use href="#i-doc"/></svg></span>PDF</button></div>'+
      '<div class="form"><label class="half">Data do resultado<input id="xResD" type="date" value="'+esc(x.resDate)+'"></label><label class="full">Resumo ou conclusão<textarea id="xResT" rows="3" placeholder="ex. normal, sem alterações; ou os valores que interessam">'+esc(x.resText)+'</textarea></label></div></div>'+
    '<label class="full">Notas<textarea id="xNotes" placeholder="ex. código de acesso e de opção da receita, resultado, quem pediu">'+esc(x.notes)+'</textarea></label></div>'+
    '<p class="hint">A Válida até é opcional. Nas receitas, avisa no Início e no email quando faltarem 15 dias.</p>'+
