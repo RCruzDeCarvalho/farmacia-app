@@ -164,6 +164,7 @@ h2.pt{font-size:22px;margin:4px 0 4px}
 .linh{display:flex;align-items:center;gap:8px;position:relative}.linh>b{width:26px;height:26px;border-radius:13px;background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
 .linr{display:flex;gap:4px;flex-wrap:wrap;flex:1}.lx{position:static;flex:none}
 .lin textarea{min-height:0}
+.lin3.um{grid-template-columns:1fr}
 .lin3{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:40;font-size:15px;max-width:calc(100% - 32px)}
 .prog{position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:41;background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:999px;font-size:14px}
@@ -566,7 +567,7 @@ var LB={lista:[],i:0};
 function verFoto(id){
   var m=S.d.meds.filter(function(x){return String(x.photo||"").indexOf(id)>=0})[0];
   var dc=m?null:S.d.docs.filter(function(x){return String(x.files||"").indexOf(id)>=0})[0];
-  LB.lista=m?String(m.photo).split(",").filter(Boolean).map(function(p){return p.split(":")[0]}):dc?imagensDoc(dc).map(function(e){return e[0]}):[id];
+  LB.lista=m?String(m.photo).split(",").filter(Boolean).map(function(p){return p.split(":")[0]}):dc?(String(dc.files).indexOf("ri:"+id)>=0?resImgs(dc):imagensDoc(dc)).map(function(e){return e[0]}):[id];
   LB.i=Math.max(0,LB.lista.indexOf(id));$("#lb").hidden=false;mostraLB();
 }
 function fotoGrande(id){if(S.fotos[id])return Promise.resolve(S.fotos[id]);
@@ -628,6 +629,8 @@ var MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","de
 function dataDe(s){var m=String(s||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?new Date(+m[1],+m[2]-1,+m[3]):null}
 function fmtDia(s){var d=dataDe(s);return d?fmtD(d):""}
 function proxConsultas(p){var h=hoje();return S.d.consultas.filter(function(c){var d=dataDe(c.date);return c.status==="Marcada"&&(!p||c.who===p)&&(!d||d>=h)}).sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time)})}
+function resImgs(d){return String(d.files||"").split(",").filter(function(e){return /^ri:/.test(e)}).map(function(e){return e.split(":").slice(1)})}
+function resPdfs(d){return String(d.files||"").split(",").filter(function(e){return /^rp:/.test(e)}).map(function(e){return e.slice(3)})}
 function imagensDoc(d){return String(d.files||"").split(",").filter(function(e){return /^i:/.test(e)}).map(function(e){return e.split(":").slice(1)})}
 function pdfsDoc(d){return String(d.files||"").split(",").filter(function(e){return /^p:/.test(e)}).map(function(e){return e.slice(2)})}
 function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada";
@@ -637,11 +640,12 @@ function consRow(c){var d=dataDe(c.date),past=!d||d<hoje()||c.status!=="Marcada"
 function docRow(x){var im=imagensDoc(x),pd=pdfsDoc(x),ic;
   if(im.length){var src=S.fotos[im[0][1]];ic='<span class="dico" data-mini="'+esc(im[0][1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</span>'}
   else ic='<span class="dico"><svg class="i"><use href="#i-doc"/></svg></span>';
+  var rs=resImgs(x).length+resPdfs(x).length,rp=(rs||x.resText||x.resDate)?' <span class="pill ok">Com resultado</span>':/exame|an[áa]lise/i.test(x.type||"")?' <span class="pill">Sem resultado</span>':"";
   var u=dataDe(x.until),vp="";if(u){var h=hoje();vp=u<h?'<span class="pill bad">Caducou '+fmtDia(x.until)+'</span>':u<=new Date(h.getTime()+15*864e5)?'<span class="pill warn">Até '+fmtDia(x.until)+'</span>':'<span class="pill">Até '+fmtDia(x.until)+'</span>'}
-  var n=im.length+pd.length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?"opção "+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
+  var n=im.length+pd.length,meta=[x.type,fmtDia(x.date),S.sp?"":x.who,x.rxAccess?"acesso "+x.rxAccess:"",x.rxOption?(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"prestação ":"opção ")+x.rxOption:"",n?n+(n===1?" ficheiro":" ficheiros"):"sem ficheiros"].filter(Boolean).map(esc).join(" · ");
   var ln=[];try{ln=JSON.parse(x.lines||"[]")}catch(e){}
   var tit=ln.length?ln.map(function(l){return l.n}).filter(Boolean).join(" + "):"";
-  return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(tit||x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+'</span><span></span></button>'}
+  return '<button class="drow" data-doc="'+esc(x.id)+'">'+ic+'<span><span class="nm">'+esc(tit||x.title||x.type||"Documento")+'</span><br><span class="dmeta">'+meta+'</span> '+vp+rp+'</span><span></span></button>'}
 document.addEventListener("click",function(ev){var t=ev.target.closest("[data-cons],[data-doc],[data-novacons],[data-novodoc],[data-sp],[data-colarsms]");if(!t)return;
   if(t.dataset.colarsms!==undefined){colarSms();return}
   if(t.dataset.cons)fichaConsulta(t.dataset.cons);else if(t.dataset.doc)fichaDoc(t.dataset.doc);
@@ -700,7 +704,7 @@ function fichaConsulta(id){
   if(!novo)$("#kDel").onclick=function(){var b=this;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmas?";return}
     prog("A apagar…");call("apagarConsulta",S.pin,id,S.name).then(function(d){prog("");S.d=d;fecharFicha();render()}).catch(erro)};
 }
-var docNovos=[],docAlvo=null;
+var docNovos=[],docAlvo=null,docRes=false;
 function fichaDoc(id){
   var x=id?S.d.docs.filter(function(d){return d.id===id})[0]:{who:S.sp||"",type:(S.d.defs.tiposDoc||[])[0]||"Receita",date:new Date().toISOString().slice(0,10)};if(id&&!x)return fecharFicha();
   var novo=!id;if(novo)docNovos=[];docAlvo=id;
@@ -709,31 +713,39 @@ function fichaDoc(id){
   else fl=im.map(function(e){var src=S.fotos[e[1]];return '<div class="fwrap"><button class="th has" style="width:84px;height:84px" data-verfoto="'+esc(e[0])+'" data-mini="'+esc(e[1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</button><button class="gx" data-rmdoc="i:'+esc(e[0])+':'+esc(e[1])+'" aria-label="Remover">×</button></div>'}).join("")+
      pd.map(function(p,i){return '<div class="fwrap"><button class="pdfchip" data-pdf="'+esc(p)+'"><svg class="i"><use href="#i-doc"/></svg> PDF '+(i+1)+'</button><button class="gx" data-rmdoc="p:'+esc(p)+'" aria-label="Remover">×</button></div>'}).join("");
   folha('<div class="shd"><h2>'+(novo?"Novo documento":esc(x.title||x.type||"Documento"))+'</h2><button class="ib primary" id="xSave" aria-label="'+(novo?"Guardar documento":"Guardar alterações")+'" title="'+(novo?"Guardar documento":"Guardar alterações")+'"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shX" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div>'+
-   (x.rxAccess||x.rxOption||x.rxNum?'<div class="box"><h3>Para a farmácia</h3><div class="codes">'+
+   (x.rxAccess||x.rxOption||x.rxNum?'<div class="box"><h3>'+(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"Para o laboratório ou clínica":"Para a farmácia")+'</h3><div class="codes">'+
      (x.rxAccess?'<button class="code" data-cp="'+esc(x.rxAccess)+'"><span>Código de acesso e dispensa</span><b>'+esc(x.rxAccess)+'</b></button>':"")+
-     (x.rxOption?'<button class="code" data-cp="'+esc(x.rxOption)+'"><span>Código de opção</span><b>'+esc(x.rxOption)+'</b></button>':"")+
-     (x.rxNum?'<button class="code wide" data-cp="'+esc(x.rxNum)+'"><span>N.º da receita</span><b>'+esc(x.rxNum)+'</b></button>':"")+
+     (x.rxOption?'<button class="code" data-cp="'+esc(x.rxOption)+'"><span>'+(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"Código de prestação":"Código de opção")+'</span><b>'+esc(x.rxOption)+'</b></button>':"")+
+     (x.rxNum?'<button class="code wide" data-cp="'+esc(x.rxNum)+'"><span>'+(/exame|an[áa]lise|mcdt/i.test(x.type||"")?"N.º da guia":"N.º da receita")+'</span><b>'+esc(x.rxNum)+'</b></button>':"")+
      '</div><p class="hint">Toca num código para o copiar.</p></div>':"")+
    '<div class="box"><h3>Ficheiros</h3><div class="files" id="dFiles">'+(fl||'<span class="hint">'+(novo?"Escolhe já os ficheiros. Vão quando guardares.":"Sem ficheiros.")+'</span>')+'</div>'+
    '<div class="actions"><button id="bdCam"><svg class="i"><use href="#i-cam"/></svg> Fotografia</button><button id="bdImg">Imagens ou printscreens</button><button id="bdPdf">PDF</button></div></div>'+
    '<div class="form"><label class="half">Pessoa'+selPessoa("xWho",x.who)+'</label><label class="half">Tipo<select id="xType">'+opt(S.d.defs.tiposDoc||[],x.type)+'</select></label>'+
    '<label class="full">Título<input id="xTitle" value="'+esc(x.title)+'" placeholder="ex. Receita do Ben-u-ron, Análises ao sangue"></label>'+
    '<label class="half">Data<input id="xDate" type="date" value="'+esc(x.date)+'"></label><label class="half">Válida até<input id="xUntil" type="date" value="'+esc(x.until)+'"></label>'+
-   '<label class="half">Código de acesso<input id="xAcc" inputmode="numeric" value="'+esc(x.rxAccess)+'"></label><label class="half">Código de opção<input id="xOpt" inputmode="numeric" value="'+esc(x.rxOption)+'"></label>'+
+   '<label class="half">Código de acesso<input id="xAcc" inputmode="numeric" value="'+esc(x.rxAccess)+'"></label><label class="half" id="xOptL">Código de opção<input id="xOpt" inputmode="numeric" value="'+esc(x.rxOption)+'"></label>'+
    '<label class="full">N.º da receita<input id="xNum" inputmode="numeric" value="'+esc(x.rxNum)+'"></label>'+
-   '<div class="full box"><h3>Medicamentos da receita</h3><div id="xLin"></div><div class="actions"><button type="button" id="xLinAdd">Juntar medicamento</button></div></div>'+
+   '<div class="full box" id="xLinBox"><h3>Medicamentos da receita</h3><div id="xLin"></div><div class="actions"><button type="button" id="xLinAdd">Juntar medicamento</button></div></div>'+
+   '<div class="full box" id="xResBox"><h3>Resultados</h3>'+
+     (novo?'<p class="hint">Grava primeiro o documento para juntar os ficheiros dos resultados.</p>':
+     '<div class="files" id="rFiles">'+(resImgs(x).map(function(e){var src=S.fotos[e[1]];return '<div class="fwrap"><button class="th has" style="width:84px;height:84px" data-verfoto="'+esc(e[0])+'" data-mini="'+esc(e[1])+'">'+(src?'<img alt="" src="'+src+'">':'')+'</button><button class="gx" data-rmdoc="ri:'+esc(e[0])+':'+esc(e[1])+'" aria-label="Remover">×</button></div>'}).join("")+
+       resPdfs(x).map(function(p,i){return '<div class="fwrap"><button class="pdfchip" data-pdf="'+esc(p)+'"><svg class="i"><use href="#i-doc"/></svg> Resultado '+(i+1)+'</button><button class="gx" data-rmdoc="rp:'+esc(p)+'" aria-label="Remover">×</button></div>'}).join("")||'<span class="hint">Ainda sem resultados.</span>')+'</div>'+
+     '<div class="actions"><button type="button" id="brCam"><svg class="i"><use href="#i-cam"/></svg> Fotografia</button><button type="button" id="brImg">Imagens</button><button type="button" id="brPdf">PDF do resultado</button></div>')+
+     '<div class="form"><label class="half">Data do resultado<input id="xResD" type="date" value="'+esc(x.resDate)+'"></label><label class="full">Resumo ou conclusão<textarea id="xResT" rows="3" placeholder="ex. normal, sem alterações; ou os valores que interessam">'+esc(x.resText)+'</textarea></label></div></div>'+
    '<label class="full">Notas<textarea id="xNotes" placeholder="ex. código de acesso e de opção da receita, resultado, quem pediu">'+esc(x.notes)+'</textarea></label></div>'+
    '<p class="hint">A Válida até é opcional. Nas receitas, avisa no Início e no email quando faltarem 15 dias.</p>'+
    (novo?"":'<div class="actions"><button class="danger" id="xDel">Apagar documento</button></div><p class="hint">'+esc(x.id)+(x.updatedAt?" · alterado a "+esc(x.updatedAt)+(x.updatedBy?" por "+esc(x.updatedBy):""):"")+'</p>'),"Documento");
-  $("#bdCam").onclick=function(){$("#dCam").click()};$("#bdImg").onclick=function(){$("#dImg").click()};$("#bdPdf").onclick=function(){$("#dPdf").click()};
+  docRes=false;
+  if($("#brCam")){$("#brCam").onclick=function(){docRes=true;$("#dCam").click()};$("#brImg").onclick=function(){docRes=true;$("#dImg").click()};$("#brPdf").onclick=function(){docRes=true;$("#dPdf").click()}}
+  $("#bdCam").onclick=function(){$("#dCam").click()};$("#bdImg").onclick=function(){docRes=false;$("#dImg").click()};$("#bdPdf").onclick=function(){docRes=false;$("#dPdf").click()};$("#bdCam").onclick=function(){docRes=false;$("#dCam").click()};
   $$("[data-cp]").forEach(function(b){b.onclick=function(){copiarTxt(b.dataset.cp)}});
-  try{LIN=JSON.parse(x.lines||"[]")}catch(e){LIN=[]}pintaLinhas();
+  try{LIN=JSON.parse(x.lines||"[]")}catch(e){LIN=[]}rotulosDoc();$("#xType").addEventListener("change",rotulosDoc);
   $("#xLinAdd").onclick=function(){LIN.push({n:"",d:"",pos:"",q:"",val:"",enc:""});pintaLinhas();var c=$$("#xLin .lin");if(c.length)c[c.length-1].querySelector("input").focus()};
   $$("[data-pdf]").forEach(function(b){b.onclick=function(){abrirPdf(b.dataset.pdf,(x.title||x.type||"documento")+".pdf")}});
   $$("[data-rmdoc]").forEach(function(b){b.onclick=function(){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Remover?";return}
     prog("A remover…");call("removerFicheiroDoc",S.pin,id,b.dataset.rmdoc,S.name).then(function(r){prog("");x.files=r.files;fichaDoc(id);render()}).catch(erro)}});
   $("#xSave").onclick=function(){var v=function(s){return $(s).value.trim()};
-    var doc={who:v("#xWho"),type:v("#xType"),title:v("#xTitle"),date:v("#xDate"),until:v("#xUntil"),notes:v("#xNotes"),rxAccess:v("#xAcc"),rxOption:v("#xOpt"),rxNum:v("#xNum").replace(/\s+/g,""),lines:linhasParaGravar()};
+    var doc={who:v("#xWho"),type:v("#xType"),title:v("#xTitle"),date:v("#xDate"),until:v("#xUntil"),notes:v("#xNotes"),rxAccess:v("#xAcc"),rxOption:v("#xOpt"),rxNum:v("#xNum").replace(/\s+/g,""),lines:linhasParaGravar(),resDate:v("#xResD"),resText:v("#xResT")};
     if(!doc.until){var vs=LIN.map(function(l){return l.val}).filter(Boolean).sort();if(vs.length)doc.until=vs[0]}
     if(!doc.who){toast("Escolhe a pessoa.");return}
     prog("A guardar…");
@@ -744,14 +756,15 @@ function fichaDoc(id){
   carregarMinis();
 }
 function lerPdf(f){return new Promise(function(res,rej){if(f.size>15e6){rej(new Error("O PDF "+f.name+" tem mais de 15 MB."));return}var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error("Não consegui ler o PDF."))};r.readAsDataURL(f)})}
-function enviarDocs(id,files){var i=0;return (function prox(){if(i>=files.length)return Promise.resolve();var f=files[i++];prog("A enviar ficheiro "+i+" de "+files.length+"…");
-  var pr=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?lerPdf(f).then(function(u){return {pdf:u,nome:f.name}}):Promise.all([reduzir(f,2000,.85),quadrado(f,240)]).then(function(r){return {grande:r[0],mini:r[1]}});
+function enviarDocs(id,files,res){var i=0;return (function prox(){if(i>=files.length)return Promise.resolve();var f=files[i++];prog("A enviar ficheiro "+i+" de "+files.length+"…");
+  var pr=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?lerPdf(f).then(function(u){return {pdf:u,nome:f.name,res:!!res}}):Promise.all([reduzir(f,2000,.85),quadrado(f,240)]).then(function(r){return {grande:r[0],mini:r[1],res:!!res}});
   return pr.then(function(o){return call("juntarFicheiroDoc",S.pin,id,o,S.name).then(function(r){var dd=S.d.docs.filter(function(d){return d.id===id})[0];if(dd)dd.files=r.files;
     if(o.mini){var e=r.entrada.split(":");S.fotos[e[2]]=o.mini;S.fotos[e[1]]=o.grande;guardaCache(e[2],o.mini)}})}).then(prox)})()}
 function ficheirosDoc(list){var fs=Array.prototype.slice.call(list);if(!fs.length)return;
-  fs.filter(function(f){return /pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)}).slice(0,1).forEach(function(f){lerReceitaPdf(f).then(preencherReceita).catch(function(e){console.log("receita",e)})});
+  var res=docRes;docRes=false;
+  if(!res)fs.filter(function(f){return /pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)}).slice(0,1).forEach(function(f){lerReceitaPdf(f).then(preencherReceita).catch(function(e){console.log("receita",e)})});
   if(!docAlvo){docNovos=docNovos.concat(fs);$("#dFiles").innerHTML=docNovos.map(function(f){return '<span class="pdfchip">'+esc(f.name)+'</span>'}).join("");return}
-  var id=docAlvo;enviarDocs(id,fs).then(function(){prog("");toast(fs.length>1?"Ficheiros guardados.":"Ficheiro guardado.");render();fichaDoc(id)}).catch(erro)}
+  var id=docAlvo;enviarDocs(id,fs,res).then(function(){prog("");toast(fs.length>1?"Ficheiros guardados.":"Ficheiro guardado.");render();fichaDoc(id)}).catch(erro)}
 ["dImg","dCam","dPdf"].forEach(function(k){$("#"+k).onchange=function(){ficheirosDoc(this.files);this.value=""}});
 function abrirPdf(id,nome){prog("A abrir o PDF…");fotoGrande(id).then(function(u){prog("");if(!u){toast("Não encontrei o ficheiro.");return}
   pedirTopo({type:"fc-open",url:u,name:nome}).then(function(r){if(!r||!r.ok)descarregar(u,nome)}).catch(function(){descarregar(u,nome)})}).catch(erro)}
@@ -794,17 +807,50 @@ function tabelaReceita(pages){
   });
   return linhas;
 }
-function textoPdf(buf){return itensPdf(buf).then(function(pages){var ls=[];pages.forEach(function(p){linhasDe(p).forEach(function(L){ls.push(L.s)})});return {linhas:ls,tabela:tabelaReceita(pages)}})}
-function isoDe(s){var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m)return s;m=String(s).match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(!m)return "";var y=+m[3];if(y<100)y+=2000;return y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
+/* Guia de prestação (exames): colunas Código, Natureza das prestações, Válido até e Taxa moderadora. */
+function tabelaExames(pages){
+  var linhas=[];
+  pages.forEach(function(items){
+    var hn=items.filter(function(i){return /^NATUREZA/i.test(i.s)})[0],hv=items.filter(function(i){return /^V[ÁA]LIDO/i.test(i.s)})[0],ht=items.filter(function(i){return /^TAXA/i.test(i.s)})[0];
+    if(!hn||!hv)return;
+    var hy=Math.min(hn.y,hv.y)-2,bN=hn.x-8,bV=hv.x-30,bT=ht?(hv.x+hv.w+ht.x)/2:1e9;
+    var cur=null,codigo="",ult=null;
+    linhasDe(items.filter(function(i){return i.y<hy})).forEach(function(L){
+      var cod=L.its.filter(function(i){return i.x<bN}).map(function(i){return i.s}).join("").replace(/[\s*]/g,"");
+      var nat=L.its.filter(function(i){return i.x>=bN&&i.x<bV}).map(function(i){return i.s}).join(" ").replace(/\s+/g," ").trim();
+      var val=L.its.filter(function(i){return i.x>=bV&&i.x<bT}).map(function(i){return i.s}).join("").trim();
+      var tax=L.its.filter(function(i){return i.x>=bT}).map(function(i){return i.s}).join(" ").trim();
+      var m=nat.match(/^(\d{1,2})(?:\s+(.*))?$/);
+      if(m){cur={n:"",d:"",pos:"",q:"",val:"",enc:"",area:"",cod:""};linhas.push(cur);nat=m[2]||""}
+      else if(cur&&ult!=null&&ult-L.y>140)cur=null;
+      if(!cur){if(/^[\d.]+$/.test(cod))codigo=cod;return}
+      if(/^[\d.]{2,}$/.test(cod)&&!cur.cod)cur.cod=cod;
+      if(nat){var inf=nat.match(/^Informa[çc][ãa]o complementar[^:]*:\s*(.*)$/i);
+        if(inf)cur.pos=inf[1]||"";
+        else if(!cur.area&&nat===nat.toUpperCase()&&/[A-Z]/.test(nat))cur.area=nat;
+        else if(!cur.n)cur.n=nat;else cur.n=junta(cur.n,nat)}
+      if(val&&!cur.val)cur.val=isoDe(val)||val;
+      if(tax)cur.enc=junta(cur.enc,tax);
+      ult=L.y;
+    });
+    linhas.forEach(function(l){if(!l.cod&&codigo)l.cod=codigo});
+  });
+  return linhas.map(function(l){var area=l.area?l.area.charAt(0)+l.area.slice(1).toLowerCase():"";return {n:(l.n||area).replace(/,\s*\d+\s*amostra\(s\)\s*$/i,""),d:[area,l.cod?"código "+l.cod:""].filter(Boolean).join(" · "),pos:l.pos,q:"",val:l.val,enc:l.enc}});
+}
+function textoPdf(buf){return itensPdf(buf).then(function(pages){var ls=[];pages.forEach(function(p){linhasDe(p).forEach(function(L){ls.push(L.s)})});var ex=tabelaExames(pages);return {linhas:ls,tabela:ex.length?ex:tabelaReceita(pages)}})}
+function isoDe(s){var m=String(s).match(/^(\d{4})[-\/.](\d{2})[-\/.](\d{2})$/);if(m)return m[1]+"-"+m[2]+"-"+m[3];m=String(s).match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(!m)return "";var y=+m[3];if(y<100)y+=2000;return y+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2)}
 function junta(a,b){a=a||"";if(!a)return b;return /-$/.test(a)?a+b:a+" "+b}
 function analisarReceita(linhas){
   if(typeof linhas==="string")linhas=linhas.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
-  var tx=linhas.join("\n"),r={},m,D="(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[-\\/.]\\d{1,2}[-\\/.]\\d{2,4})";
+  var tx=linhas.join("\n"),r={},m,D="(\\d{4}[-\\/.]\\d{2}[-\\/.]\\d{2}|\\d{1,2}[-\\/.]\\d{1,2}[-\\/.]\\d{2,4})";
   if(m=tx.match(/Acesso[^\d\n]{0,40}(\d[\d ]{3,9}\d)/i))r.acesso=m[1].replace(/\s/g,"");
   if(m=tx.match(/Op[çc][ãa]o[^\d\n]{0,40}(\d[\d ]{1,7}\d)/i))r.opcao=m[1].replace(/\s/g,"");
   if(m=tx.match(/(?:prescri[çc][ãa]o|receita|rec\.)[^\d\n]{0,30}(\d[\d ]{12,45}\d)/i))r.num=m[1].replace(/\s/g,"");
+  else if(m=tx.match(/\*\s*(\d[\d ]{14,50}\d)\s*\*/))r.num=m[1].replace(/\s/g,"");
   else if(m=tx.match(/\b(\d{19})\b/))r.num=m[1];
-  if(m=tx.match(/Utente\s*:?\s*([A-ZÀ-Ýa-zà-ý][A-ZÀ-Ýa-zà-ý ]{2,90})/))r.utente=m[1].trim();
+  if(m=tx.match(/Presta[çc][ãa]o\s*:\s*\*?\s*(\d[\d ]{2,9}\d)/i)){r.prest=m[1].replace(/\s/g,"");if(!r.opcao)r.opcao=r.prest}
+  if(/Meios Complementares|C[óo]digo de Presta[çc][ãa]o|NATUREZA DAS PRESTA/i.test(tx))r.tipo="Exame";else if(r.acesso)r.tipo="Receita";
+  if(m=tx.match(/Utente[ \t]*:[ \t]*([A-ZÀ-Ýa-zà-ý][A-ZÀ-Ýa-zà-ý ]{2,90})/))r.utente=m[1].trim();
   if(m=tx.match(new RegExp("Data(?: de emiss[ãa]o)?\\s*:?\\s*"+D,"i")))r.data=isoDe(m[1]);
   var meds=[],vals=[],vm;
   var reV=new RegExp("(?:Validade|V[áa]lid[ao]s?\\s+at[ée]|Val\\.)[^\\d\\n]{0,30}"+D,"ig");while(vm=reV.exec(tx))vals.push(isoDe(vm[1]));
@@ -813,7 +859,7 @@ function analisarReceita(linhas){
   r.meds=meds.filter(function(x,i,a){return a.indexOf(x)===i});vals=vals.filter(Boolean);if(vals.length)r.validade=vals.sort()[0];
   r.linhas=r.meds.map(function(x){return {n:x,d:"",pos:"",q:"",val:r.validade||"",enc:""}});return r}
 function lerReceitaPdf(f){return f.arrayBuffer().then(function(b){return textoPdf(new Uint8Array(b))}).then(function(o){var r=analisarReceita(o.linhas);
-  if(o.tabela.length){r.linhas=o.tabela;r.meds=o.tabela.map(function(l){return l.n+" "+(l.d.split(",")[0]||"")});var vs=o.tabela.map(function(l){return l.val}).filter(Boolean).sort();if(vs.length)r.validade=vs[0]}
+  if(o.tabela.length){r.linhas=o.tabela;r.meds=o.tabela.map(function(l){return r.tipo==="Exame"?l.n:l.n+" "+(l.d.split(",")[0]||"")});var vs=o.tabela.map(function(l){return l.val}).filter(Boolean).sort();if(vs.length)r.validade=vs[0]}
   return r})}
 function pessoaDoUtente(u){if(!u)return "";var n=norm(u),best="";S.d.defs.pessoas.forEach(function(p){var w=norm(p).split(" ");if(w.every(function(x){return (" "+n+" ").indexOf(" "+x+" ")>=0})&&p.length>best.length)best=p});return best}
 function preencherReceita(r){
@@ -824,7 +870,7 @@ function preencherReceita(r){
   set("#xTitle",r.meds.length?r.meds.join(" + "):"","título");
   if(r.linhas&&r.linhas.length&&!LIN.length){LIN=r.linhas.map(function(l){return Object.assign({},l)});pintaLinhas();feito.push(r.linhas.length===1?"1 medicamento":r.linhas.length+" medicamentos")}set("#xUntil",r.validade,"validade");
   var d=$("#xDate");if(d&&r.data&&d.value!==r.data&&(!docAlvo||!d.value)){d.value=r.data;feito.push("data")}
-  var tp=$("#xType");if(tp&&[].some.call(tp.options,function(o){return o.value==="Receita"}))tp.value="Receita";
+  var tp=$("#xType"),tq=r.tipo||"Receita";if(tp&&[].some.call(tp.options,function(o){return o.value===tq})){tp.value=tq;rotulosDoc()}
   if(feito.length)toast("Li a receita e preenchi: "+feito.join(", ")+"."+(docAlvo?" Carrega na disquete para gravar.":""),5000)}
 function receitaDeTexto(texto){
   var r=analisarReceita(texto);S.view="saude";render();fichaDoc(null);
@@ -843,17 +889,22 @@ function colarSms(){
   $("#smsPaste").onclick=function(){try{navigator.clipboard.readText().then(function(v){$("#smsTx").value=v},function(){toast("Não deu para ler a área de transferência. Carrega no campo e cola.")})}catch(e){toast("Carrega no campo e cola.")}};
   setTimeout(function(){$("#smsTx").focus()},50)}
 var LIN=[];
+function eExame(){var e=$("#xType");return !!(e&&/exame|an[áa]lise|mcdt/i.test(e.value))}
+var ROT={r:{box:"Medicamentos da receita",add:"Juntar medicamento",n:"Medicamento",d:"Dosagem, forma e embalagem",pos:"Posologia",val:"Validade",enc:"Encargos",op:"Código de opção"},
+  e:{box:"Exames pedidos",add:"Juntar exame",n:"Exame",d:"Área e código",pos:"Informação complementar",val:"Válido até",enc:"Taxa moderadora",op:"Código de prestação"}};
+function rot(){return ROT[eExame()?"e":"r"]}
+function rotulosDoc(){var R=rot(),h=$("#xLinBox h3"),rb=$("#xResBox");if(rb)rb.hidden=!(eExame()||($("#xResT")&&$("#xResT").value)||$$("#rFiles .fwrap").length);if(h)h.textContent=R.box;if($("#xLinAdd"))$("#xLinAdd").textContent=R.add;if($("#xOptL"))$("#xOptL").firstChild.textContent=R.op;pintaLinhas()}
 function euros(s){var m=String(s||"").match(/€\s*([\d]+[.,]\d{2})/);return m?m[1].replace(".",","):""}
-function pintaLinhas(){var h=$("#xLin");if(!h)return;
-  if(!LIN.length){h.innerHTML='<p class="hint">Sem medicamentos. Ao juntar o PDF da receita, aparecem aqui sozinhos.</p>';return}
+function pintaLinhas(){var h=$("#xLin");if(!h)return;var R=rot(),ex=eExame();
+  if(!LIN.length){h.innerHTML='<p class="hint">'+(ex?"Sem exames. Ao juntar o PDF da guia, aparecem aqui sozinhos.":"Sem medicamentos. Ao juntar o PDF da receita, aparecem aqui sozinhos.")+'</p>';return}
   h.innerHTML=LIN.map(function(l,i){var e=euros(l.enc),v=dataDe(l.val),hj=hoje(),vc=v?(v<hj?" bad":v<=new Date(hj.getTime()+15*864e5)?" warn":""):"";
     return '<div class="lin" data-i="'+i+'">'+
-     '<div class="linh"><b>'+(i+1)+'</b><span class="linr">'+(l.q?'<span class="pill ok">'+esc(l.q)+' emb.</span>':"")+(v?'<span class="pill'+vc+'">até '+fmtDia(l.val)+'</span>':"")+(e?'<span class="pill">máx. € '+esc(e)+'</span>':"")+'</span><button type="button" class="gx lx" data-lrm="'+i+'" aria-label="Tirar medicamento">×</button></div>'+
-     '<label>Medicamento<input data-k="n" value="'+esc(l.n)+'" placeholder="ex. Drospirenona [Slinda]"></label>'+
-     '<label>Dosagem, forma e embalagem<textarea data-k="d" rows="2" placeholder="ex. 4 mg, Comprimido, Blister - 84 unidade(s)">'+esc(l.d)+'</textarea></label>'+
-     '<label>Posologia<input data-k="pos" value="'+esc(l.pos)+'" placeholder="ex. 1 comprimido, diário"></label>'+
-     '<div class="lin3"><label>Quant.<input data-k="q" inputmode="numeric" value="'+esc(l.q)+'"></label><label>Validade<input data-k="val" type="date" value="'+esc(l.val)+'"></label></div>'+
-     '<label>Encargos<textarea data-k="enc" rows="2" placeholder="ex. custa-lhe no máximo € 23.10">'+esc(l.enc)+'</textarea></label></div>'}).join("");
+     '<div class="linh"><b>'+(i+1)+'</b><span class="linr">'+(l.q?'<span class="pill ok">'+esc(l.q)+' emb.</span>':"")+(v?'<span class="pill'+vc+'">até '+fmtDia(l.val)+'</span>':"")+(e?'<span class="pill">máx. € '+esc(e)+'</span>':ex&&l.enc?'<span class="pill">'+esc(l.enc)+'</span>':"")+'</span><button type="button" class="gx lx" data-lrm="'+i+'" aria-label="Tirar medicamento">×</button></div>'+
+     '<label>'+R.n+'<input data-k="n" value="'+esc(l.n)+'" placeholder="ex. Drospirenona [Slinda]"></label>'+
+     '<label>'+R.d+'<textarea data-k="d" rows="2" placeholder="ex. 4 mg, Comprimido, Blister - 84 unidade(s)">'+esc(l.d)+'</textarea></label>'+
+     '<label>'+R.pos+'<input data-k="pos" value="'+esc(l.pos)+'" placeholder="ex. 1 comprimido, diário"></label>'+
+     (ex?'<div class="lin3 um">':'<div class="lin3"><label>Quant.<input data-k="q" inputmode="numeric" value="'+esc(l.q)+'"></label>')+'<label>'+R.val+'<input data-k="val" type="date" value="'+esc(l.val)+'"></label></div>'+
+     '<label>'+R.enc+'<textarea data-k="enc" rows="2" placeholder="ex. custa-lhe no máximo € 23.10">'+esc(l.enc)+'</textarea></label></div>'}).join("");
   $$("#xLin [data-k]").forEach(function(inp){inp.oninput=function(){var i=+inp.closest(".lin").dataset.i;LIN[i][inp.dataset.k]=inp.value}});
   $$("#xLin [data-lrm]").forEach(function(b){b.onclick=function(){if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Tirar?";return}LIN.splice(+b.dataset.lrm,1);pintaLinhas()}});
 }

@@ -29,10 +29,10 @@ const DOC_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['type', 'Tipo'], ['title', 'Título'], ['date', 'Data'], ['until', 'Válida até'],
   ['notes', 'Notas'], ['files', 'Ficheiros'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por'],
   ['rxNum', 'N.º da receita'], ['rxAccess', 'Código de acesso'], ['rxOption', 'Código de opção'],
-  ['lines', 'Linhas da receita']
+  ['lines', 'Linhas da receita'], ['resDate', 'Data do resultado'], ['resText', 'Resultado']
 ];
 // "Linhas da receita" guarda em JSON um medicamento por linha: nome, descrição, posologia, quantidade, validade e encargos.
-const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption', 'lines'];
+const DOC_EDITAVEIS = ['who', 'type', 'title', 'date', 'until', 'notes', 'rxNum', 'rxAccess', 'rxOption', 'lines', 'resDate', 'resText'];
 const CONS_COLS = [
   ['id', 'ID'], ['who', 'Pessoa'], ['date', 'Data'], ['time', 'Hora'], ['what', 'Especialidade ou médico'], ['place', 'Local'],
   ['notes', 'Notas'], ['status', 'Estado'], ['updatedAt', 'Actualizado em'], ['updatedBy', 'Actualizado por']
@@ -541,7 +541,7 @@ function pastaSaude_(pessoa) {
   return it.hasNext() ? it.next() : base.createFolder(nome);
 }
 
-function entradas_(v) { return String(v || '').split(',').map(x => x.trim()).filter(x => /^(i:[\w-]{20,}:[\w-]{20,}|p:[\w-]{20,})$/.test(x)); }
+function entradas_(v) { return String(v || '').split(',').map(x => x.trim()).filter(x => /^(r?i:[\w-]{20,}:[\w-]{20,}|r?p:[\w-]{20,})$/.test(x)); }
 
 function lixoEntrada_(e) {
   String(e).split(':').slice(1).forEach(fid => { try { const f = ficheiroPrivado_(fid); if (f) f.setTrashed(true); } catch (x) { } });
@@ -589,22 +589,22 @@ function apagarDocumento(pin, id, quem) {
   return lerTudo_();
 }
 
-/** f = {grande, mini} para imagens ou {pdf, nome} para PDF. */
+/** f = {grande, mini} para imagens ou {pdf, nome} para PDF. Com f.res, o ficheiro é um resultado do exame. */
 function juntarFicheiroDoc(pin, id, f, quem) {
   verificar_(pin);
   const sh = folha_().getSheetByName('Documentos');
   const o = ler_(sh, DOC_COLS).find(d => d.id === id);
   if (!o) throw new Error('Não encontrei ' + id);
   const pasta = pastaSaude_(o.who);
-  const base = (id + ' ' + (o.type || '') + ' ' + (o.title || '') + ' ' + Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH.mm.ss')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const base = (id + (f && f.res ? ' Resultado' : '') + ' ' + (o.type || '') + ' ' + (o.title || '') + ' ' + Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyyy-MM-dd HH.mm.ss')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   let entrada;
   if (f && f.pdf) {
     const p = pasta.createFile(blob_(f.pdf, base + '.pdf'));
-    entrada = 'p:' + p.getId();
+    entrada = (f.res ? 'rp:' : 'p:') + p.getId();
   } else {
     const g = pasta.createFile(blob_(f.grande, base + '.jpg'));
     const m = pasta.createFile(blob_(f.mini, base + ' (miniatura).jpg'));
-    entrada = 'i:' + g.getId() + ':' + m.getId();
+    entrada = (f.res ? 'ri:' : 'i:') + g.getId() + ':' + m.getId();
   }
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   let lista;
@@ -614,7 +614,7 @@ function juntarFicheiroDoc(pin, id, f, quem) {
     const col = head.indexOf('Ficheiros') + 1;
     lista = entradas_(sh.getRange(row, col).getValue()).concat(entrada);
     escrever_(sh, DOC_COLS, row, 'files', lista.join(','));
-    registar_(id, (f && f.pdf ? 'PDF' : 'Imagem') + ' junta ao documento', quem);
+    registar_(id, (f && f.pdf ? 'PDF' : 'Imagem') + (f && f.res ? ' de resultado' : '') + ' junta ao documento', quem);
   } finally { lock.releaseLock(); }
   return { id, files: lista.join(','), entrada };
 }
